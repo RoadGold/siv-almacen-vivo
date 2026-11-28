@@ -274,7 +274,7 @@ export function SelectorLote({
           </Notice>
         )}
 
-        <Table descripcion="Lotes disponibles del producto">
+        <Table descripcion="Lotes disponibles del producto" minimoAncho={560}>
           <TableHead>
             <TableHeader>Lote</TableHeader>
             <TableHeader>Ingreso</TableHeader>
@@ -317,7 +317,7 @@ export function SelectorLote({
                     {lote.fecha_ingreso ? formatearFecha(lote.fecha_ingreso) : 'Sin fecha'}
                   </TableCell>
                   <TableCell numerica>
-                    <span className="font-semibold text-ink">{stockLegible.principal}</span>
+                    <span className="whitespace-nowrap font-semibold text-ink">{stockLegible.principal}</span>
                     {stockLegible.secundario ? (
                       <span className="block text-2xs text-muted">{stockLegible.secundario}</span>
                     ) : null}

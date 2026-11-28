@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { Button, Field, Input, InterruptorTema, Notice } from '@/design-system';
+import { MarcaAcceso } from '@/shared/marca/Marca';
 import { useAutenticacion } from '@/shared/auth/ProveedorAutenticacion';
 import { ErrorApi } from '@/shared/api/client';
 import { errorDeLongitud, reglaDe } from '@/shared/contrato/reglas';
@@ -60,22 +61,13 @@ export function Acceso() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 sm:py-10">
       <div className="w-full max-w-md">
         <div className="mb-4 flex justify-end">
           <InterruptorTema />
         </div>
-        <div className="mb-6 text-center">
-          <span
-            aria-hidden="true"
-            className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-[8px] bg-brand text-lg font-bold text-white"
-          >
-            SV
-          </span>
-          <h1 className="text-xl font-bold uppercase tracking-[0.16em] text-ink">
-            SIV · Almacén Vivo
-          </h1>
-          <p className="mt-1 text-sm text-muted">Sistema local de inventario y ventas</p>
+        <div className="mb-6">
+          <MarcaAcceso />
         </div>
 
         <form

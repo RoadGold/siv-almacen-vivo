@@ -85,8 +85,13 @@ const PARES_TEXTO: [string, string][] = [
   ['ink', 'accent-tenue'],
   ['ink', 'warning-tenue'],
   ['ink', 'danger-tenue'],
+  ['ink', 'canvas-tenue'],
+  ['ink', 'muted-tenue'],
+  ['muted', 'surface-tenue'],
+  ['brand', 'brand-tenue'],
   ['sobre-brand', 'brand'],
   ['sobre-ink', 'ink'],
+  ['sobre-accent', 'accent'],
 ];
 
 describe('paleta del tema claro', () => {

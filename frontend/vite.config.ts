@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 
-// Configuración de Vite para SIV · Almacén Vivo.
+// Configuración de Vite para Molinera Sequeiros.
 // El frontend se sirve desde el backend (frontend/dist) o en modo desarrollo (puerto 5173).
 export default defineConfig({
   plugins: [react()],

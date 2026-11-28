@@ -178,7 +178,7 @@ export function SeccionLotes({
         <span className="text-xs text-muted">{lotes.length} lote(s)</span>
       </div>
 
-      <Table descripcion="Lotes de inventario del producto">
+      <Table descripcion="Lotes de inventario del producto" minimoAncho={720}>
         <TableHead>
           <TableHeader>Lote</TableHeader>
           <TableHeader>Fecha</TableHeader>
@@ -221,7 +221,7 @@ export function SeccionLotes({
                     );
                     return (
                       <>
-                        <span className="font-semibold text-ink">{stock.principal}</span>
+                        <span className="whitespace-nowrap font-semibold text-ink">{stock.principal}</span>
                         {stock.secundario ? (
                           <span className="block text-2xs text-muted">{stock.secundario}</span>
                         ) : null}

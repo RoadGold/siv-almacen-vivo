@@ -179,7 +179,8 @@ export function ImportarCatalogo({ abierto, onCerrar }: { abierto: boolean; onCe
               />
               {archivo ? (
                 <p className="mt-1 text-xs text-muted">
-                  Archivo seleccionado: <span className="font-semibold text-ink">{archivo.name}</span>
+                  Archivo seleccionado:{' '}
+                  <span className="font-semibold text-ink">{archivo.name}</span>
                 </p>
               ) : null}
             </div>
@@ -246,7 +247,7 @@ export function ImportarCatalogo({ abierto, onCerrar }: { abierto: boolean; onCe
                 />
               ) : (
                 <div className="max-h-[320px] overflow-auto">
-                  <Table descripcion="Filas del archivo a importar">
+                  <Table descripcion="Filas del archivo a importar" minimoAncho={560}>
                     <TableHead>
                       <TableHeader>Fila</TableHeader>
                       <TableHeader>Código</TableHeader>

@@ -125,7 +125,7 @@ export function Explorar() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="etiqueta">Estación · Explorar</p>
-          <h1 className="mt-1 text-2xl font-bold text-ink">Explorar existencias</h1>
+          <h1 className="mt-1 text-xl font-bold text-ink sm:text-2xl">Explorar existencias</h1>
           <p className="mt-1 text-sm text-muted">
             Busca por nombre o código y abre la ficha viva de un producto para ver su historia.
           </p>
@@ -204,7 +204,7 @@ export function Explorar() {
             />
           ) : (
             <>
-              <Table descripcion="Existencias por producto">
+              <Table descripcion="Existencias por producto" minimoAncho={720}>
                 <TableHead>
                   <TableHeader>Producto</TableHeader>
                   <TableHeader className="text-right">Existencia</TableHeader>
@@ -220,7 +220,7 @@ export function Explorar() {
                       onClick={() => seleccionar(item.producto_id)}
                     >
                       <TableCell>
-                        <span className="font-semibold text-ink">{item.producto}</span>
+                        <span className="whitespace-nowrap font-semibold text-ink">{item.producto}</span>
                         <span className="ml-2 text-xs text-muted">{item.codigo}</span>
                         {item.categoria ? (
                           <span className="ml-2 text-xs text-muted">· {item.categoria}</span>
@@ -474,7 +474,7 @@ export function Explorar() {
                             className="border-l-2 border-linea-fuerte pl-3 text-sm"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-ink">
+                              <span className="whitespace-nowrap font-semibold text-ink">
                                 {etiquetaTipoMovimiento(movimiento.tipo)}
                               </span>
                               <span

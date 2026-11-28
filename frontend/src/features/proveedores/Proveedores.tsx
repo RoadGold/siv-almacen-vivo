@@ -128,7 +128,7 @@ export function Proveedores() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="etiqueta">Gestionar</p>
-          <h1 className="mt-1 text-2xl font-bold text-ink">Proveedores</h1>
+          <h1 className="mt-1 text-xl font-bold text-ink sm:text-2xl">Proveedores</h1>
           <p className="mt-1 text-sm text-muted">
             Un producto puede tener varios proveedores; el radar de reposición sugiere el mejor.
           </p>
@@ -179,7 +179,7 @@ export function Proveedores() {
             descripcion="Ajusta la búsqueda o registra el primer proveedor."
           />
         ) : (
-          <Table descripcion="Directorio de proveedores">
+          <Table descripcion="Directorio de proveedores" minimoAncho={640}>
             <TableHead>
               <TableHeader>Código</TableHeader>
               <TableHeader>Razón social</TableHeader>

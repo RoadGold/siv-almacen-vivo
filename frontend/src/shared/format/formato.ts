@@ -1,5 +1,5 @@
 /**
- * Formatos de presentación para SIV · Almacén Vivo.
+ * Formatos de presentación para Molinera Sequeiros.
  *
  * Convención local peruana:
  *  · moneda `S/`

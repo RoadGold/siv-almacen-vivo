@@ -42,6 +42,7 @@ export default {
         overlay: 'var(--overlay)',
         'sobre-brand': 'var(--sobre-brand)',
         'sobre-ink': 'var(--sobre-ink)',
+        'sobre-accent': 'var(--sobre-accent)',
       },
       fontFamily: {
         sans: [

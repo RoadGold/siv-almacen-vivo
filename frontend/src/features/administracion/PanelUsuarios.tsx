@@ -135,7 +135,7 @@ export function PanelUsuarios() {
       ) : (datos?.items.length ?? 0) === 0 ? (
         <EmptyState titulo="No hay usuarios que coincidan" />
       ) : (
-        <Table descripcion="Usuarios del sistema">
+        <Table descripcion="Usuarios del sistema" minimoAncho={640}>
           <TableHead>
             <TableHeader>Nombre</TableHeader>
             <TableHeader>Usuario</TableHeader>
@@ -147,7 +147,7 @@ export function PanelUsuarios() {
           <TableBody>
             {datos?.items.map((usuario) => (
               <TableRow key={usuario.id}>
-                <TableCell className="font-semibold text-ink">{usuario.nombre}</TableCell>
+                <TableCell className="whitespace-nowrap font-semibold text-ink">{usuario.nombre}</TableCell>
                 <TableCell className="numero text-xs">{usuario.usuario}</TableCell>
                 <TableCell>
                   <span className="flex flex-wrap gap-1">

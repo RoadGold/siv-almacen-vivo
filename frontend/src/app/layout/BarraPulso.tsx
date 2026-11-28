@@ -10,6 +10,9 @@ import { useEffect, useState } from 'react';
 /**
  * Barra de pulso: franja superior con el estado del servidor local,
  * el usuario activo y la última operación realizada.
+ *
+ * En pantallas estrechas se queda solo con el estado del servidor y el
+ * interruptor de tema: el resto de los datos pasan al menú de la cabecera.
  */
 export function BarraPulso() {
   const { usuario } = useAutenticacion();
@@ -17,7 +20,7 @@ export function BarraPulso() {
 
   useEffect(() => suscribirOperacion(setOperacion), []);
 
-  const { data, isError, isLoading } = useQuery({
+  const { isError, isLoading } = useQuery({
     queryKey: claves.salud,
     queryFn: () => sistemaApi.salud(),
     refetchInterval: 30_000,
@@ -28,7 +31,7 @@ export function BarraPulso() {
 
   return (
     <div className="border-b border-linea bg-canvas-tenue text-2xs text-ink-suave">
-      <div className="mx-auto flex max-w-contenido flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-1.5">
+      <div className="mx-auto flex max-w-contenido flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-1.5 sm:px-6">
         <p className="flex items-center gap-2">
           <span
             aria-hidden="true"
@@ -44,17 +47,16 @@ export function BarraPulso() {
                 ? 'Servidor local conectado'
                 : 'Servidor local sin conexión'}
           </span>
-          {data?.servicio ? <span className="hidden sm:inline">· {data.servicio}</span> : null}
         </p>
 
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span>
+          <span className="hidden sm:inline">
             <span className="font-semibold uppercase tracking-[0.12em]">Última operación: </span>
             {operacion
               ? `${operacion.descripcion} · ${formatearHora(operacion.momento)}`
               : 'todavía no hay operaciones'}
           </span>
-          <span className="hidden sm:inline">
+          <span className="hidden lg:inline">
             <span className="font-semibold uppercase tracking-[0.12em]">Usuario: </span>
             {usuario ? `${usuario.nombre} (${usuario.usuario})` : '—'}
           </span>

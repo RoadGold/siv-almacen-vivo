@@ -14,7 +14,7 @@ import { Analizar } from '@/features/analizar/Analizar';
 import { Administrar } from '@/features/administracion/Administrar';
 import { NoEncontrado } from '@/features/comunes/NoEncontrado';
 
-/** Mapa de rutas de SIV · Almacén Vivo (plan §3). */
+/** Mapa de rutas de Molinera Sequeiros (plan §3). */
 export function Rutas() {
   return (
     <Routes>

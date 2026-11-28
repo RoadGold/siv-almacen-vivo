@@ -1,5 +1,5 @@
 /**
- * Aritmética decimal exacta para SIV · Almacén Vivo.
+ * Aritmética decimal exacta para Molinera Sequeiros.
  *
  * La API devuelve todos los importes y cantidades como cadenas decimales.
  * Nunca se convierten con `parseFloat` ni se suman con `+` sobre `number`:

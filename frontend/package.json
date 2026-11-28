@@ -3,13 +3,14 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Interfaz web de SIV · Almacén Vivo (React + TypeScript + Vite + Tailwind)",
+  "description": "Interfaz web de Molinera Sequeiros (React + TypeScript + Vite + Tailwind)",
   "scripts": {
     "dev": "vite --port 5173",
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 5173",
     "typecheck": "tsc -b --force",
-    "test": "vitest run"
+    "test": "vitest run",
+    "generar:marca": "node scripts/generar-marca.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.59.16",
@@ -24,6 +25,7 @@
     "@vitejs/plugin-react": "^4.3.2",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.47",
+    "sharp": "^0.35.5",
     "tailwindcss": "^3.4.13",
     "typescript": "^5.6.3",
     "vite": "^5.4.9",

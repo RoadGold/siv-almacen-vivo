@@ -18,7 +18,7 @@ const VARIANTES: Record<VarianteBoton, string> = {
   primario:
     'bg-brand text-sobre-brand border border-brand hover:bg-brand-hondo hover:border-brand-hondo',
   acento:
-    'bg-accent text-ink border border-accent hover:bg-accent-fuerte hover:border-accent-fuerte',
+    'bg-accent text-sobre-accent border border-accent hover:bg-accent-fuerte hover:border-accent-fuerte',
   secundario:
     'bg-surface text-ink border border-linea-fuerte hover:border-brand hover:text-brand',
   fantasma:
@@ -27,9 +27,9 @@ const VARIANTES: Record<VarianteBoton, string> = {
 };
 
 const TAMANOS: Record<TamanoBoton, string> = {
-  sm: 'text-xs px-3 py-1.5 gap-1.5',
-  md: 'text-sm px-4 py-2 gap-2',
-  lg: 'text-base px-5 py-3 gap-2',
+  sm: 'text-xs px-3 py-1.5 gap-1.5 min-h-[32px]',
+  md: 'text-sm px-4 py-2 gap-2 min-h-[40px]',
+  lg: 'text-base px-5 py-3 gap-2 min-h-[44px]',
 };
 
 /** Botón base del sistema visual. */

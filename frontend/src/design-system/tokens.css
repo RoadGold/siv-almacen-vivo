@@ -1,48 +1,51 @@
 /*
- * Tokens visuales de SIV · Almacén Vivo.
- * Estética «editorial de mercado»: fondo cálido, tinta profunda, panels blancos
- * y bordes finos. Todos los pares texto/fondo mantienen contraste WCAG AA.
+ * Tokens visuales de Molinera Sequeiros.
+ *
+ * Identidad «Molinera Sequeiros»: verde de la casa (#0E5A38), amarillo maíz
+ * (#F0B206) y verde muy oscuro para los fondos (#102019). Todos los pares
+ * texto/fondo mantienen contraste WCAG AA (lo comprueba `tokens.test.ts`).
  *
  * El tema oscuro se activa con `data-tema="oscuro"` en <html> y redefine las
  * mismas variables: ningún componente necesita saber en qué tema está.
  */
 :root {
-  /* --- Tokens oficiales (plan §2.2) --- */
-  --canvas: #f7f5f0;
-  --ink: #192a31;
+  /* --- Tokens oficiales (paleta Molinera Sequeiros) --- */
+  --canvas: #f7f8f4;
+  --ink: #18261e;
   --surface: #ffffff;
-  --brand: #146c65;
-  --accent: #e1f29a;
-  --warning: #98630a;
-  --danger: #b63e35;
-  --muted: #617277;
+  --brand: #0e5a38; /* verde de la casa */
+  --accent: #f0b206; /* amarillo maíz */
+  --warning: #8a5a0b;
+  --danger: #b3261e;
+  --muted: #4d6055;
 
   /* --- Derivados para superficies, bordes y estados --- */
-  --brand-tenue: #e2efee;
-  --brand-hondo: #0e504b;
-  --accent-tenue: #f2f8da;
+  --brand-tenue: #e7efe9;
+  --brand-hondo: #0a4529;
+  --accent-tenue: #fbf2d9;
   --warning-tenue: #fbf0da;
-  --danger-tenue: #f9e7e5;
-  --muted-tenue: #eef0ef;
+  --danger-tenue: #fae7e5;
+  --muted-tenue: #edf0eb;
 
-  --linea: #e6e2d9;
-  --linea-fuerte: #d2cdc0;
-  --ink-suave: #35474e;
+  --linea: #e3e7e1;
+  --linea-fuerte: #cbd2c8;
+  --ink-suave: #3c4c42;
 
   /* --- Superficies secundarias y colores de apoyo --- */
-  --surface-tenue: #faf9f5; /* cabeceras de tabla, pies de panel */
-  --canvas-tenue: #f1efe8; /* franja superior */
-  --accent-fuerte: #d6ea82; /* hover del acento */
-  --danger-fuerte: #9c332c; /* hover del peligro */
-  --overlay: rgba(25, 42, 49, 0.42); /* velo de las ventanas modales */
+  --surface-tenue: #f4f6f2; /* cabeceras de tabla, pies de panel */
+  --canvas-tenue: #eff2ec; /* franja superior */
+  --accent-fuerte: #d9a004; /* hover del acento */
+  --danger-fuerte: #8f1e18; /* hover del peligro */
+  --overlay: rgba(24, 38, 30, 0.45); /* velo de las ventanas modales */
 
   /* --- Color de texto sobre superficies sólidas --- */
   --sobre-brand: #ffffff; /* texto sobre `bg-brand` */
   --sobre-ink: #ffffff; /* texto sobre `bg-ink` */
+  --sobre-accent: #102019; /* texto sobre `bg-accent` (el maíz es claro) */
 
   /* --- Sombras (en el tema oscuro se apoyan en el negro, no en la tinta) --- */
-  --sombra-panel: 0 1px 2px rgba(25, 42, 49, 0.05);
-  --sombra-elevado: 0 8px 24px rgba(25, 42, 49, 0.12);
+  --sombra-panel: 0 1px 2px rgba(24, 38, 30, 0.05);
+  --sombra-elevado: 0 8px 24px rgba(24, 38, 30, 0.14);
 
   /* Espaciado y radios usados por los componentes base */
   --radio-tarjeta: 10px;
@@ -56,34 +59,35 @@
  * contraste AA en textos, cifras y estados.
  */
 [data-tema='oscuro'] {
-  --canvas: #10171a;
-  --ink: #e8e6de;
-  --surface: #172124;
-  --brand: #4fb3a4;
-  --accent: #d7ec9a;
-  --warning: #e0a84a;
-  --danger: #f08a80;
-  --muted: #9aaba8;
+  --canvas: #102019;
+  --ink: #f4f7f3;
+  --surface: #172b22;
+  --brand: #87d4a5; /* verde claro: se lee sobre el fondo verde oscuro */
+  --accent: #f0b206;
+  --warning: #e3b25c;
+  --danger: #f2938a;
+  --muted: #b2c3b8;
 
-  --brand-tenue: #14312f;
-  --brand-hondo: #3d9a8d;
-  --accent-tenue: #23301a;
-  --warning-tenue: #2e2412;
-  --danger-tenue: #33201e;
-  --muted-tenue: #212a2c;
+  --brand-tenue: #1e3b2c;
+  --brand-hondo: #6fc48f;
+  --accent-tenue: #3b2f0b;
+  --warning-tenue: #3a2c10;
+  --danger-tenue: #3a1e1b;
+  --muted-tenue: #1c2e25;
 
-  --linea: #293436;
-  --linea-fuerte: #3b4a4c;
-  --ink-suave: #c3ccc8;
+  --linea: #26392f;
+  --linea-fuerte: #3a5546;
+  --ink-suave: #c3d2c8;
 
-  --surface-tenue: #131c1e;
-  --canvas-tenue: #0c1214;
-  --accent-fuerte: #c3dc80;
-  --danger-fuerte: #d9706a;
+  --surface-tenue: #122118;
+  --canvas-tenue: #0b1710;
+  --accent-fuerte: #f5bc1f;
+  --danger-fuerte: #d97f76;
   --overlay: rgba(0, 0, 0, 0.62);
 
-  --sobre-brand: #0e1517;
-  --sobre-ink: #10171a;
+  --sobre-brand: #102019;
+  --sobre-ink: #102019;
+  --sobre-accent: #102019;
 
   --sombra-panel: 0 1px 2px rgba(0, 0, 0, 0.38);
   --sombra-elevado: 0 10px 30px rgba(0, 0, 0, 0.55);
@@ -94,14 +98,14 @@
 /* Modo de alto contraste opcional para el usuario (accesibilidad). */
 @media (prefers-contrast: more) {
   :root {
-    --muted: #4b5a5f;
-    --linea: #b9b3a6;
-    --linea-fuerte: #8d8778;
+    --muted: #38483f;
+    --linea: #aab5ab;
+    --linea-fuerte: #7d8a80;
   }
 
   [data-tema='oscuro'] {
-    --muted: #cfd8d4;
-    --linea: #55656a;
-    --linea-fuerte: #7d8f92;
+    --muted: #d6e2da;
+    --linea: #4b6357;
+    --linea-fuerte: #75907f;
   }
 }

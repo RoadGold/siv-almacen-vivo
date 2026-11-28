@@ -40,7 +40,7 @@
 
   ::selection {
     background: var(--accent);
-    color: var(--ink);
+    color: var(--sobre-accent);
   }
 
   /* Contenedores de scroll discretos. */

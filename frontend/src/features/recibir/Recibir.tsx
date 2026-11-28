@@ -328,7 +328,7 @@ export function Recibir() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="etiqueta">Estación · Recibir</p>
-          <h1 className="mt-1 text-2xl font-bold text-ink">Recibir mercadería</h1>
+          <h1 className="mt-1 text-xl font-bold text-ink sm:text-2xl">Recibir mercadería</h1>
           <p className="mt-1 text-sm text-muted">
             Elige el proveedor, registra los productos y revisa el impacto antes de confirmar.
           </p>
@@ -349,7 +349,7 @@ export function Recibir() {
           titulo={`Detalle del ingreso ${ingresoRegistrado.numero}`}
           subtitulo="Cada línea quedó registrada en su propio lote, con su precio y su costo"
         >
-          <Table descripcion="Líneas del ingreso confirmado con su lote">
+          <Table descripcion="Líneas del ingreso confirmado con su lote" minimoAncho={720}>
             <TableHead>
               <TableHeader>Producto</TableHeader>
               <TableHeader>Presentación</TableHeader>
@@ -363,7 +363,7 @@ export function Recibir() {
               {ingresoRegistrado.detalles.map((detalle) => (
                 <TableRow key={detalle.id}>
                   <TableCell>
-                    <span className="font-semibold text-ink">{detalle.producto_nombre}</span>
+                    <span className="whitespace-nowrap font-semibold text-ink">{detalle.producto_nombre}</span>
                     {detalle.producto_codigo ? (
                       <span className="ml-2 text-xs text-muted">{detalle.producto_codigo}</span>
                     ) : null}
@@ -786,7 +786,7 @@ export function Recibir() {
                           ? ` + S/ ${formatearMoneda(linea.costo_transporte)} de transporte`
                           : ''}
                         ) ={' '}
-                        <span className="font-semibold text-ink">
+                        <span className="whitespace-nowrap font-semibold text-ink">
                           {formatearMoneda(desglose[indice]?.total.aTexto() ?? '0')}
                         </span>
                       </p>
@@ -882,7 +882,7 @@ export function Recibir() {
               no cambian.
             </Notice>
 
-            <Table descripcion="Líneas del ingreso en revisión">
+            <Table descripcion="Líneas del ingreso en revisión" minimoAncho={720}>
               <TableHead>
                 <TableHeader>Producto</TableHeader>
                 <TableHeader>Presentación</TableHeader>
@@ -1001,7 +1001,7 @@ export function Recibir() {
               <p className="text-2xl font-bold numero text-ink">{formatearMoneda(previa.total)}</p>
             </div>
 
-            <Table descripcion="Impacto del ingreso sobre las existencias">
+            <Table descripcion="Impacto del ingreso sobre las existencias" minimoAncho={640}>
               <TableHead>
                 <TableHeader>Producto</TableHeader>
                 <TableHeader className="text-right">Stock actual</TableHeader>

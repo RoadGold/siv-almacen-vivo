@@ -1,5 +1,5 @@
 /**
- * Cliente HTTP de SIV · Almacén Vivo.
+ * Cliente HTTP de Molinera Sequeiros.
  *
  * · La URL base se configura con `VITE_API_URL` (por defecto `http://127.0.0.1:8000/api/v1`).
  * · Cada petición adjunta `Authorization: Bearer <token>` si hay sesión iniciada.

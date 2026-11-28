@@ -99,7 +99,7 @@ export function Ventas() {
     <div className="flex flex-col gap-4">
       <header>
         <p className="etiqueta">Ventas</p>
-        <h1 className="mt-1 text-2xl font-bold text-ink">Historial de ventas</h1>
+        <h1 className="mt-1 text-xl font-bold text-ink sm:text-2xl">Historial de ventas</h1>
         <p className="mt-1 text-sm text-muted">
           Consulta las ventas registradas, reimprime el ticket o anula una venta con autorización.
         </p>
@@ -190,7 +190,7 @@ export function Ventas() {
           />
         ) : (
           <>
-            <Table descripcion="Ventas registradas">
+            <Table descripcion="Ventas registradas" minimoAncho={720}>
               <TableHead>
                 <TableHeader>Número</TableHeader>
                 <TableHeader>Fecha</TableHeader>
@@ -354,7 +354,7 @@ export function Ventas() {
               </div>
             </div>
 
-            <Table descripcion="Líneas de la venta">
+            <Table descripcion="Líneas de la venta" minimoAncho={640}>
               <TableHead>
                 <TableHeader>Producto</TableHeader>
                 <TableHeader className="text-right">Cantidad</TableHeader>

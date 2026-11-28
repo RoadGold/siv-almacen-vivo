@@ -42,7 +42,7 @@ export function TablaPorDia({ reporte }: { reporte: ReporteVentas }) {
   }
 
   return (
-    <Table descripcion="Ventas por día del periodo consultado">
+    <Table descripcion="Ventas por día del periodo consultado" minimoAncho={640}>
       <TableHead>
         <TableHeader>Fecha</TableHeader>
         <TableHeader className="text-right">Operaciones</TableHeader>
@@ -74,7 +74,7 @@ export function TablaPorProducto({ reporte }: { reporte: ReporteVentas }) {
   }
 
   return (
-    <Table descripcion="Ventas por producto del periodo consultado">
+    <Table descripcion="Ventas por producto del periodo consultado" minimoAncho={640}>
       <TableHead>
         <TableHeader>Código</TableHeader>
         <TableHeader>Producto</TableHeader>
@@ -94,9 +94,9 @@ export function TablaPorProducto({ reporte }: { reporte: ReporteVentas }) {
           return (
             <TableRow key={fila.producto_id}>
               <TableCell className="numero text-xs text-muted">{fila.codigo}</TableCell>
-              <TableCell className="font-semibold text-ink">{fila.producto}</TableCell>
+              <TableCell className="whitespace-nowrap font-semibold text-ink">{fila.producto}</TableCell>
               <TableCell numerica>
-                <span className="font-semibold text-ink">{stock.principal}</span>
+                <span className="whitespace-nowrap font-semibold text-ink">{stock.principal}</span>
                 {stock.secundario ? (
                   <span className="block text-2xs text-muted">{stock.secundario}</span>
                 ) : null}
@@ -121,7 +121,7 @@ export function TablaPorCategoria({ reporte }: { reporte: ReporteVentas }) {
   }
 
   return (
-    <Table descripcion="Ventas por categoría del periodo consultado">
+    <Table descripcion="Ventas por categoría del periodo consultado" minimoAncho={560}>
       <TableHead>
         <TableHeader>Categoría</TableHeader>
         <TableHeader className="text-right">Operaciones</TableHeader>
@@ -132,7 +132,7 @@ export function TablaPorCategoria({ reporte }: { reporte: ReporteVentas }) {
       <TableBody>
         {reporte.por_categoria.map((fila) => (
           <TableRow key={fila.categoria}>
-            <TableCell className="font-semibold text-ink">{fila.categoria}</TableCell>
+            <TableCell className="whitespace-nowrap font-semibold text-ink">{fila.categoria}</TableCell>
             <TableCell numerica>{formatearNumero(fila.operaciones, 0)}</TableCell>
             <TableCell numerica>{formatearMoneda(fila.total)}</TableCell>
             <TableCell numerica>{formatearMoneda(fila.costo)}</TableCell>
@@ -153,7 +153,7 @@ export function TablaPorUsuario({ reporte }: { reporte: ReporteVentas }) {
   }
 
   return (
-    <Table descripcion="Ventas por usuario del periodo consultado">
+    <Table descripcion="Ventas por usuario del periodo consultado" minimoAncho={560}>
       <TableHead>
         <TableHeader>Usuario</TableHeader>
         <TableHeader className="text-right">Operaciones</TableHeader>
@@ -162,7 +162,7 @@ export function TablaPorUsuario({ reporte }: { reporte: ReporteVentas }) {
       <TableBody>
         {reporte.por_usuario.map((fila) => (
           <TableRow key={fila.usuario}>
-            <TableCell className="font-semibold text-ink">{fila.usuario}</TableCell>
+            <TableCell className="whitespace-nowrap font-semibold text-ink">{fila.usuario}</TableCell>
             <TableCell numerica>{formatearNumero(fila.operaciones, 0)}</TableCell>
             <TableCell numerica>{formatearMoneda(fila.total)}</TableCell>
           </TableRow>
@@ -188,7 +188,7 @@ export function TablaAbastecimientosPorProveedor({
   }
 
   return (
-    <Table descripcion="Abastecimientos por proveedor del periodo consultado">
+    <Table descripcion="Abastecimientos por proveedor del periodo consultado" minimoAncho={640}>
       <TableHead>
         <TableHeader>Proveedor</TableHeader>
         <TableHeader className="text-right">Operaciones</TableHeader>
@@ -199,7 +199,7 @@ export function TablaAbastecimientosPorProveedor({
       <TableBody>
         {filas.map((fila) => (
           <TableRow key={fila.proveedor_id}>
-            <TableCell className="font-semibold text-ink">{fila.proveedor}</TableCell>
+            <TableCell className="whitespace-nowrap font-semibold text-ink">{fila.proveedor}</TableCell>
             <TableCell numerica>{formatearNumero(fila.operaciones, 0)}</TableCell>
             <TableCell numerica>{formatearMoneda(fila.costo_transporte ?? '0')}</TableCell>
             <TableCell numerica>{formatearMoneda(fila.total)}</TableCell>
@@ -226,7 +226,7 @@ export function TablaHistoricoCostos({ filas }: { filas: CostoHistoricoReporte[]
 
   return (
     <div className="max-h-[420px] overflow-y-auto">
-      <Table descripcion="Histórico de costos de compra">
+      <Table descripcion="Histórico de costos de compra" minimoAncho={640}>
         <TableHead>
           <TableHeader>Fecha</TableHeader>
           <TableHeader>Producto</TableHeader>
@@ -242,7 +242,7 @@ export function TablaHistoricoCostos({ filas }: { filas: CostoHistoricoReporte[]
             <TableRow key={`${fila.codigo}-${fila.fecha}-${indice}`}>
               <TableCell className="numero text-xs">{formatearFecha(fila.fecha)}</TableCell>
               <TableCell>
-                <span className="font-semibold text-ink">{fila.producto}</span>
+                <span className="whitespace-nowrap font-semibold text-ink">{fila.producto}</span>
                 <span className="ml-2 text-xs text-muted">{fila.codigo}</span>
               </TableCell>
               <TableCell className="text-xs">{fila.proveedor}</TableCell>
@@ -291,7 +291,7 @@ export function TablaInventarioValorizado({
   return (
     <>
       <div className="max-h-[420px] overflow-y-auto">
-        <Table descripcion="Inventario valorizado a costo promedio">
+        <Table descripcion="Inventario valorizado a costo promedio" minimoAncho={640}>
           <TableHead>
             <TableHeader>Código</TableHeader>
             <TableHeader>Producto</TableHeader>
@@ -310,9 +310,9 @@ export function TablaInventarioValorizado({
               return (
                 <TableRow key={fila.producto_id}>
                   <TableCell className="numero text-xs text-muted">{fila.codigo}</TableCell>
-                  <TableCell className="font-semibold text-ink">{fila.producto}</TableCell>
+                  <TableCell className="whitespace-nowrap font-semibold text-ink">{fila.producto}</TableCell>
                   <TableCell numerica>
-                    <span className="font-semibold text-ink">{stock.principal}</span>
+                    <span className="whitespace-nowrap font-semibold text-ink">{stock.principal}</span>
                     {stock.secundario ? (
                       <span className="block text-2xs text-muted">{stock.secundario}</span>
                     ) : null}
@@ -348,7 +348,7 @@ export function TablaInventarioPorLote({ filas }: { filas: FilaInventarioLote[] 
 
   return (
     <div className="max-h-[420px] overflow-y-auto">
-      <Table descripcion="Inventario por lote de inventario">
+      <Table descripcion="Inventario por lote de inventario" minimoAncho={720}>
         <TableHead>
           <TableHeader>Lote</TableHeader>
           <TableHeader>Fecha</TableHeader>
@@ -377,13 +377,13 @@ export function TablaInventarioPorLote({ filas }: { filas: FilaInventarioLote[] 
                   {fila.fecha_ingreso ? formatearFecha(fila.fecha_ingreso) : '—'}
                 </TableCell>
                 <TableCell>
-                  <span className="font-semibold text-ink">{fila.producto_nombre ?? '—'}</span>
+                  <span className="whitespace-nowrap font-semibold text-ink">{fila.producto_nombre ?? '—'}</span>
                   {fila.producto_codigo ? (
                     <span className="ml-2 text-xs text-muted">{fila.producto_codigo}</span>
                   ) : null}
                 </TableCell>
                 <TableCell numerica>
-                  <span className="font-semibold text-ink">{stock.principal}</span>
+                  <span className="whitespace-nowrap font-semibold text-ink">{stock.principal}</span>
                   {stock.secundario ? (
                     <span className="block text-2xs text-muted">{stock.secundario}</span>
                   ) : null}
@@ -421,7 +421,7 @@ export function TablaVentasPorLote({ filas }: { filas: FilaVentasLote[] }) {
 
   return (
     <div className="max-h-[420px] overflow-y-auto">
-      <Table descripcion="Ventas por lote de inventario">
+      <Table descripcion="Ventas por lote de inventario" minimoAncho={720}>
         <TableHead>
           <TableHeader>Lote</TableHeader>
           <TableHeader>Producto</TableHeader>
@@ -444,13 +444,13 @@ export function TablaVentasPorLote({ filas }: { filas: FilaVentasLote[] }) {
                   {fila.codigo_lote}
                 </TableCell>
                 <TableCell>
-                  <span className="font-semibold text-ink">{fila.producto_nombre ?? '—'}</span>
+                  <span className="whitespace-nowrap font-semibold text-ink">{fila.producto_nombre ?? '—'}</span>
                   {fila.producto_codigo ? (
                     <span className="ml-2 text-xs text-muted">{fila.producto_codigo}</span>
                   ) : null}
                 </TableCell>
                 <TableCell numerica>
-                  <span className="font-semibold text-ink">{vendido.principal}</span>
+                  <span className="whitespace-nowrap font-semibold text-ink">{vendido.principal}</span>
                   {vendido.secundario ? (
                     <span className="block text-2xs text-muted">{vendido.secundario}</span>
                   ) : null}
@@ -487,7 +487,7 @@ export function TablaGananciasPorProveedor({ filas }: { filas: GananciaProveedor
 
   return (
     <div className="max-h-[420px] overflow-y-auto">
-      <Table descripcion="Histórico de ganancias por proveedor">
+      <Table descripcion="Histórico de ganancias por proveedor" minimoAncho={640}>
         <TableHead>
           <TableHeader>Proveedor</TableHeader>
           <TableHeader>Periodo</TableHeader>
@@ -501,7 +501,7 @@ export function TablaGananciasPorProveedor({ filas }: { filas: GananciaProveedor
           {filas.map((fila, indice) => (
             <TableRow key={`${fila.proveedor_id ?? 'sin'}-${fila.periodo}-${indice}`}>
               <TableCell>
-                <span className="font-semibold text-ink">{fila.proveedor}</span>
+                <span className="whitespace-nowrap font-semibold text-ink">{fila.proveedor}</span>
                 {fila.proveedor_id === null ? (
                   <span className="ml-2 text-xs text-muted">
                     (mercadería sin proveedor conocido)

@@ -78,7 +78,7 @@ export function Inicio() {
     <div className="flex flex-col gap-6">
       <section>
         <p className="etiqueta">Inicio</p>
-        <h1 className="mt-1 text-2xl font-bold text-ink">
+        <h1 className="mt-1 text-xl font-bold text-ink sm:text-2xl">
           {saludo()}, {usuario?.nombre.split(' ')[0] ?? ''}. ¿Qué necesitas hacer?
         </h1>
         <p className="mt-1 text-sm text-muted">
@@ -111,7 +111,7 @@ export function Inicio() {
         ))}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card titulo="Hoy en la tienda" subtitulo="Ventas confirmadas del día en curso">
           {resumen.isLoading ? (
             <LoadingBlock etiqueta="Consultando el resumen…" />

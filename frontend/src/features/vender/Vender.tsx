@@ -484,7 +484,7 @@ export function Vender() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="etiqueta">Estación · Vender</p>
-          <h1 className="mt-1 text-2xl font-bold text-ink">Venta nueva</h1>
+          <h1 className="mt-1 text-xl font-bold text-ink sm:text-2xl">Venta nueva</h1>
           <p className="mt-1 text-sm text-muted">
             {ventaRegistrada
               ? `Venta ${ventaRegistrada.numero} registrada. Puedes iniciar otra venta.`
@@ -712,7 +712,7 @@ export function Vender() {
                         .redondear(2)
                         .aTexto(),
                     )}{' '}
-                    = <span className="font-semibold text-ink">{formatearMoneda(linea.precio_total)}</span>
+                    = <span className="whitespace-nowrap font-semibold text-ink">{formatearMoneda(linea.precio_total)}</span>
                   </p>
                   {Decimal.desde(linea.precio_total).comparar(linea.precio_total_original) !== 0 ? (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -961,7 +961,7 @@ export function Vender() {
               ) : null}
             </fieldset>
 
-            <Table descripcion="Detalle del impacto de la venta">
+            <Table descripcion="Detalle del impacto de la venta" minimoAncho={640}>
               <TableHead>
                 <TableHeader>Producto</TableHeader>
                 <TableHeader>Presentación</TableHeader>
@@ -1072,7 +1072,7 @@ export function Vender() {
                 </p>
               </div>
             </div>
-            <Table descripcion="Detalle de la venta registrada">
+            <Table descripcion="Detalle de la venta registrada" minimoAncho={640}>
               <TableHead>
                 <TableHeader>Producto</TableHeader>
                 <TableHeader>Presentación</TableHeader>

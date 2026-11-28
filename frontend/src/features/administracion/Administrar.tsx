@@ -41,7 +41,7 @@ export function Administrar() {
     <div className="flex flex-col gap-4">
       <header>
         <p className="etiqueta">Administrar</p>
-        <h1 className="mt-1 text-2xl font-bold text-ink">Administración del sistema</h1>
+        <h1 className="mt-1 text-xl font-bold text-ink sm:text-2xl">Administración del sistema</h1>
         <p className="mt-1 text-sm text-muted">
           Usuarios y roles, datos del negocio, impresora de tickets, registro de acciones
           sensibles y estado del servidor local.

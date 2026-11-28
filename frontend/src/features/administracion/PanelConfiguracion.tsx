@@ -30,7 +30,7 @@ import { registrarOperacion } from '@/shared/estado/operaciones';
  * muestra en las listas desplegables (un `Select` no admite placeholder).
  */
 const CAMPOS: Record<string, { etiqueta: string; ejemplo?: string; pista?: string }> = {
-  negocio_nombre: { etiqueta: 'Nombre del negocio', ejemplo: 'Almacén Vivo S.A.C.' },
+  negocio_nombre: { etiqueta: 'Nombre del negocio', ejemplo: 'Molinera Sequeiros S.A.C.' },
   negocio_ruc: { etiqueta: 'RUC', ejemplo: '20512345678' },
   negocio_direccion: { etiqueta: 'Dirección', ejemplo: 'Av. Los Frutales 1200, Lima' },
   negocio_telefono: { etiqueta: 'Teléfono', ejemplo: '01 555 0123' },

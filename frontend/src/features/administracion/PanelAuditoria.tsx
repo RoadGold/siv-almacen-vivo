@@ -91,7 +91,7 @@ export function PanelAuditoria() {
           descripcion="Todavía no hay acciones sensibles registradas para este filtro."
         />
       ) : (
-        <Table descripcion="Registro de auditoría">
+        <Table descripcion="Registro de auditoría" minimoAncho={720}>
           <TableHead>
             <TableHeader>Fecha</TableHeader>
             <TableHeader>Acción</TableHeader>

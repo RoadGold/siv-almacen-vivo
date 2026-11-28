@@ -1,5 +1,5 @@
 /**
- * Endpoints del API de SIV · Almacén Vivo.
+ * Endpoints del API de Molinera Sequeiros.
  * Un único lugar donde vive la forma de llamar al backend.
  */
 

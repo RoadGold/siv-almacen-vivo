@@ -135,7 +135,7 @@ export function Kardex() {
     <div className="flex flex-col gap-4">
       <header>
         <p className="etiqueta">Explorar · Kardex</p>
-        <h1 className="mt-1 text-2xl font-bold text-ink">Kardex de movimientos</h1>
+        <h1 className="mt-1 text-xl font-bold text-ink sm:text-2xl">Kardex de movimientos</h1>
         <p className="mt-1 text-sm text-muted">
           Cada movimiento deja una traza verificable: tipo, cantidad con signo, saldo después y
           referencia de la operación que lo originó.
@@ -270,7 +270,7 @@ export function Kardex() {
                 </Notice>
               </div>
             ) : null}
-            <Table descripcion="Movimientos de inventario">
+            <Table descripcion="Movimientos de inventario" minimoAncho={720}>
               <TableHead>
                 <TableHeader>Fecha</TableHeader>
                 <TableHeader>Tipo</TableHeader>
@@ -450,7 +450,7 @@ function SelectorProducto({
                 }}
                 className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-surface-tenue"
               >
-                <span className="font-semibold text-ink">{producto.nombre}</span>
+                <span className="whitespace-nowrap font-semibold text-ink">{producto.nombre}</span>
                 <span className="numero text-xs text-muted">{producto.codigo}</span>
               </button>
             </li>

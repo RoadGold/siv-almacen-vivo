@@ -127,7 +127,7 @@ export function Productos() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="etiqueta">Gestionar</p>
-          <h1 className="mt-1 text-2xl font-bold text-ink">Catálogo de productos</h1>
+          <h1 className="mt-1 text-xl font-bold text-ink sm:text-2xl">Catálogo de productos</h1>
           <p className="mt-1 text-sm text-muted">
             Cada producto tiene una unidad base y presentaciones con equivalencias exactas.
           </p>
@@ -183,7 +183,7 @@ export function Productos() {
             descripcion="Ajusta la búsqueda o crea el primer producto del catálogo."
           />
         ) : (
-          <Table descripcion="Catálogo de productos">
+          <Table descripcion="Catálogo de productos" minimoAncho={720}>
             <TableHead>
               <TableHeader>Código</TableHeader>
               <TableHeader>Producto</TableHeader>
@@ -198,7 +198,7 @@ export function Productos() {
                 <TableRow key={producto.id}>
                   <TableCell className="numero text-xs text-muted">{producto.codigo}</TableCell>
                   <TableCell>
-                    <span className="font-semibold text-ink">{producto.nombre}</span>
+                    <span className="whitespace-nowrap font-semibold text-ink">{producto.nombre}</span>
                     {producto.categoria ? (
                       <span className="ml-2 text-xs text-muted">{producto.categoria}</span>
                     ) : null}

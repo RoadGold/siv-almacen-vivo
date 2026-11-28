@@ -205,7 +205,7 @@ export function Analizar() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="etiqueta">Analizar</p>
-          <h1 className="mt-1 text-2xl font-bold text-ink">Reportes</h1>
+          <h1 className="mt-1 text-xl font-bold text-ink sm:text-2xl">Reportes</h1>
           <p className="mt-1 text-sm text-muted">
             Ventas por periodo, margen bruto estimado, abastecimiento y valor del inventario.
           </p>

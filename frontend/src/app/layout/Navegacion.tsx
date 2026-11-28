@@ -43,19 +43,25 @@ const SECUNDARIOS: { ruta: string; titulo: string; permisos?: string[] }[] = [
 ];
 
 /** Navegación principal: tres estaciones de trabajo. */
-export function NavegacionEstaciones() {
+export function NavegacionEstaciones({ compacta = false }: { compacta?: boolean }) {
   const { puede } = useAutenticacion();
   const visibles = ESTACIONES.filter((estacion) => !estacion.permiso || puede(estacion.permiso));
 
   return (
-    <nav aria-label="Estaciones de trabajo" className="flex flex-wrap items-center gap-2">
+    <nav
+      aria-label="Estaciones de trabajo"
+      className={[
+        'flex items-center gap-1.5 sm:gap-2',
+        compacta ? 'w-full flex-col items-stretch' : 'flex-row',
+      ].join(' ')}
+    >
       {visibles.map((estacion) => (
         <NavLink
           key={estacion.ruta}
           to={estacion.ruta}
           className={({ isActive }) =>
             [
-              'group rounded-[6px] border px-4 py-2 transition-colors',
+              'group rounded-[6px] border px-3 py-2 transition-colors sm:px-4',
               isActive
                 ? 'border-brand bg-brand text-sobre-brand'
                 : 'border-linea bg-surface text-ink hover:border-brand hover:text-brand',
@@ -67,7 +73,7 @@ export function NavegacionEstaciones() {
               <span className="text-sm font-bold uppercase tracking-[0.1em]">{estacion.titulo}</span>
               <span
                 className={[
-                  'text-2xs',
+                  'hidden text-2xs lg:block',
                   isActive ? 'text-sobre-brand/85' : 'text-muted group-hover:text-brand',
                 ].join(' ')}
               >
@@ -82,7 +88,7 @@ export function NavegacionEstaciones() {
 }
 
 /** Banda secundaria: herramientas menos frecuentes. */
-export function NavegacionSecundaria() {
+export function NavegacionSecundaria({ compacta = false }: { compacta?: boolean }) {
   const { puede } = useAutenticacion();
   const visibles = SECUNDARIOS.filter(
     (item) => !item.permisos || item.permisos.some((permiso) => puede(permiso)),
@@ -91,7 +97,13 @@ export function NavegacionSecundaria() {
   if (visibles.length === 0) return null;
 
   return (
-    <nav aria-label="Herramientas secundarias" className="flex flex-wrap items-center gap-1">
+    <nav
+      aria-label="Herramientas secundarias"
+      className={[
+        'flex items-center gap-1',
+        compacta ? 'w-full flex-col items-stretch' : 'flex-row',
+      ].join(' ')}
+    >
       {visibles.map((item) => (
         <NavLink
           key={item.ruta}
@@ -107,27 +119,5 @@ export function NavegacionSecundaria() {
         </NavLink>
       ))}
     </nav>
-  );
-}
-
-/** Identidad del sistema con acceso al inicio. */
-export function MarcaSistema() {
-  return (
-    <NavLink to="/" className="flex items-center gap-3">
-      <span
-        aria-hidden="true"
-        className="flex h-9 w-9 items-center justify-center rounded-[6px] bg-brand text-sm font-bold text-white"
-      >
-        SV
-      </span>
-      <span className="flex flex-col leading-tight">
-        <span className="text-sm font-bold uppercase tracking-[0.16em] text-ink">
-          SIV · Almacén Vivo
-        </span>
-        <span className="text-2xs uppercase tracking-[0.12em] text-muted">
-          Inventario · Proveedores · Ventas
-        </span>
-      </span>
-    </NavLink>
   );
 }

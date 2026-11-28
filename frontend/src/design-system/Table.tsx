@@ -5,13 +5,22 @@ export interface TableProps {
   /** Texto alternativo para lectores de pantalla cuando no hay encabezado. */
   descripcion?: string;
   className?: string;
+  /**
+   * Ancho mínimo de la tabla en píxeles. En pantallas estrechas la tabla
+   * se desplaza en horizontal en vez de apretar sus columnas.
+   */
+  minimoAncho?: number;
 }
 
 /** Envoltorio de tabla con desplazamiento horizontal controlado. */
-export function Table({ children, descripcion, className = '' }: TableProps) {
+export function Table({ children, descripcion, className = '', minimoAncho }: TableProps) {
   return (
     <div className={`w-full overflow-x-auto ${className}`}>
-      <table className="w-full border-collapse text-sm" aria-label={descripcion}>
+      <table
+        className="w-full border-collapse text-sm"
+        style={minimoAncho ? { minWidth: minimoAncho } : undefined}
+        aria-label={descripcion}
+      >
         {children}
       </table>
     </div>
@@ -42,6 +51,15 @@ export function TableRow({
   return (
     <tr
       onClick={onClick}
+      // Las filas accionables también se pueden abrir con el teclado.
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={(evento) => {
+        if (!onClick) return;
+        if (evento.key === 'Enter' || evento.key === ' ') {
+          evento.preventDefault();
+          onClick();
+        }
+      }}
       className={[
         'align-middle',
         onClick ? 'cursor-pointer hover:bg-surface-tenue' : '',
@@ -92,7 +110,7 @@ export function TableCell({
     <td
       className={[
         'px-3 py-2 text-sm text-ink',
-        numerica ? 'text-right numero' : '',
+        numerica ? 'text-right numero whitespace-nowrap' : '',
         className,
       ]
         .filter(Boolean)

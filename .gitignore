@@ -28,6 +28,9 @@ datos-ejemplo/*.db
 *.dump
 *.dump.info
 
+# Grafo de conocimiento local (Graphify)
+graphify-out/
+
 # Sistema operativo y editores
 .DS_Store
 Thumbs.db

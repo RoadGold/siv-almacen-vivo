@@ -1,5 +1,5 @@
 /**
- * Tipos del API de SIV · Almacén Vivo.
+ * Tipos del API de Molinera Sequeiros.
  * Reflejan los esquemas de `backend/app/schemas`.
  * Los importes y cantidades viajan como cadenas decimales.
  */
