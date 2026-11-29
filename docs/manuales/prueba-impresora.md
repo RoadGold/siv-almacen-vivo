@@ -1,4 +1,4 @@
-# Prueba física de la impresora de tickets · SIV · Almacén Vivo
+# Prueba física de la impresora de tickets · Molinera Sequeiros
 
 > Procedimiento para conectar y verificar la **CBX-POS88E** (impresora térmica de 80 mm,
 > ESC/POS por red) con el sistema. Está pensado para hacerse **junto a la impresora**, en la

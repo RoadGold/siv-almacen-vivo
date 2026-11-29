@@ -1,4 +1,4 @@
-# SIV · Almacén Vivo
+# Molinera Sequeiros · Sistema de inventario
 
 Sistema web local de inventario, proveedores, abastecimiento y ventas para una tienda de abarrotes.
 
@@ -168,6 +168,7 @@ un comando:
 cd backend
 .\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado --simular   # ver qué se cargaría
 .\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado             # cargarlo
+.\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado --sin-stock  # catálogo SIN existencias
 ```
 
 Qué hace:
@@ -183,6 +184,8 @@ Qué hace:
   admite venta de medios sacos (0,5 saco descuenta **0,5**); si dice «no» —o si está en
   blanco— **solo se vende entero**.
 - Registra el conteo inicial como **lotes de inventario inicial** (`INVENTARIO_INICIAL`).
+  Con `--sin-stock` no los crea: **las existencias quedan en cero** (es lo que se usa en
+  la instalación de producción, donde el stock se carga con el conteo físico).
 - El **código de cada producto se deriva de su nombre** (`VMP-POLLOS-CRECIMIENTO-X-40-KG`)
   y queda en `datos\catalogo\codigos.csv` la tabla con el código anterior del archivo.
 - Al final **concilia** el catálogo con la hoja de control del archivo y avisa si algún
@@ -191,8 +194,15 @@ Qué hace:
 Es **idempotente**: se puede volver a ejecutar sin duplicar nada. Los productos que ya no
 están en el catálogo se **desactivan**, no se borran.
 
-Los **precios de venta** los carga la persona usuaria desde **Gestionar productos → Editar**
-(la columna del archivo todavía está vacía).
+Los **precios de venta** los carga la persona usuaria desde **Gestionar productos → Exportar
+catálogo** (sale un Excel con las 150 filas), edita los precios y lo vuelve a importar.
+
+### Actualizar una instalación que ya existe
+
+Si el equipo ya tiene el sistema instalado (con su base de datos), siga la guía
+**[docs/manuales/actualizar-produccion.md](docs/manuales/actualizar-produccion.md)**: bajar
+los cambios, recompilar la interfaz y actualizar el catálogo según si hay ventas que
+conservar.
 
 ### Comprobar la regla de medio saco
 

@@ -17,7 +17,7 @@ from typing import Any
 
 from openpyxl import Workbook, load_workbook
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.db.models import (
     Almacen,
@@ -824,6 +824,142 @@ def plantilla_excel() -> bytes:
     return buffer.getvalue()
 
 
-__all__ = ["confirmar", "leer_filas", "previsualizar", "plantilla_excel"]
+def exportar_catalogo(db: Session) -> bytes:
+    """Genera un Excel con el catálogo actual, en el formato de la plantilla.
+
+    El archivo se puede **volver a importar**: el importador actualiza el
+    producto y el precio de sus presentaciones. Es la forma cómoda de poner
+    los precios de venta de todo el catálogo en una hoja de cálculo.
+
+    La columna «Stock inicial» se deja **vacía** a propósito: sirve de hoja
+    de conteo físico. Si se rellena y se importa marcando «Aplicar también el
+    stock inicial», el stock entra como saldo inicial (no como una compra).
+    """
+    productos = db.execute(
+        select(Producto)
+        .options(
+            selectinload(Producto.presentaciones),
+            selectinload(Producto.categoria),
+            selectinload(Producto.marca),
+            selectinload(Producto.unidad_base),
+        )
+        .where(Producto.activo.is_(True))
+        .order_by(Producto.nombre_normalizado)
+    ).scalars().all()
+
+    vinculos = {
+        vinculo.producto_id: vinculo
+        for vinculo in db.execute(
+            select(ProductoProveedor).where(ProductoProveedor.habitual.is_(True))
+        ).scalars().all()
+    }
+    proveedores = {
+        proveedor.id: proveedor
+        for proveedor in db.execute(select(Proveedor)).scalars().all()
+    }
+
+    libro = Workbook()
+    hoja = libro.active
+    hoja.title = "Catalogo"
+    hoja.append([TITULOS[columna] for columna in COLUMNAS])
+
+    for producto in productos:
+        vinculo = vinculos.get(producto.id)
+        proveedor = proveedores.get(vinculo.proveedor_id) if vinculo else None
+        presentacion_compra = ""
+        if vinculo and vinculo.presentacion_id:
+            compra = next(
+                (
+                    p
+                    for p in producto.presentaciones
+                    if p.id == vinculo.presentacion_id
+                ),
+                None,
+            )
+            presentacion_compra = compra.nombre if compra else ""
+
+        for presentacion in producto.presentaciones:
+            if not presentacion.activo:
+                continue
+            hoja.append(
+                [
+                    producto.codigo,
+                    producto.nombre,
+                    producto.categoria.nombre if producto.categoria else "",
+                    producto.marca.nombre if producto.marca else "",
+                    producto.unidad_base.codigo if producto.unidad_base else "",
+                    num(dec(producto.stock_minimo_base)),
+                    presentacion.nombre,
+                    num(dec(presentacion.factor_base)),
+                    num(dec(presentacion.precio_venta)),
+                    num(dec(presentacion.costo_referencia)),
+                    presentacion.codigo_barras or "",
+                    "SI"
+                    if (presentacion.permite_fraccion or producto.permite_fraccion)
+                    else "NO",
+                    "",  # Stock inicial: lo rellena el conteo físico.
+                    "",  # Costo unitario inicial.
+                    proveedor.codigo if proveedor else "",
+                    "SI" if proveedor else "NO",
+                    presentacion_compra,
+                ]
+            )
+
+    hoja.freeze_panes = "A2"
+    for indice, _columna in enumerate(COLUMNAS, start=1):
+        hoja.column_dimensions[hoja.cell(row=1, column=indice).column_letter].width = 22
+
+    ayuda = libro.create_sheet("Ayuda")
+    ayuda.append(["Columna", "Qué escribir"])
+    instrucciones = [
+        ("Código", "Código interno del producto. No puede repetirse."),
+        ("Nombre del producto", "Nombre comercial."),
+        ("Categoría", "Se crea si no existe."),
+        ("Marca", "Se crea si no existe."),
+        ("Unidad base (UND/GR/ML)", "Unidad en la que se acumula el stock: UND, GR o ML."),
+        ("Stock mínimo (unidad base)", "Aviso de reposición, en unidad base."),
+        ("Presentación de venta", "Una fila por presentación (botella, caja x24, kilo…)."),
+        ("Factor de conversión", "Cuántas unidades base tiene la presentación (caja x24 = 24)."),
+        ("Precio de venta", "Precio de esa presentación."),
+        ("Costo de referencia", "Costo aproximado de compra."),
+        ("Código de barras", "Opcional. No puede repetirse."),
+        ("¿Admite fracción? (SI/NO)", "SI si el producto se puede vender a medias."),
+        (
+            "Stock inicial (opcional)",
+            "Cantidad inicial EN UNIDAD BASE. Se aplica una sola vez por producto y "
+            "solo si el producto todavía no tiene existencias. Vacía = no se toca el stock.",
+        ),
+        (
+            "Costo unitario inicial (opcional)",
+            "Costo por unidad base del stock inicial (por ejemplo 0.0034 por gramo).",
+        ),
+        ("Código del proveedor (opcional)", "Puede quedar vacío si todavía no conoce el proveedor."),
+        ("¿Proveedor habitual? (SI/NO)", "Si el producto se pide normalmente a ese proveedor."),
+        ("Presentación de compra (opcional)", "Presentación con la que compra ese proveedor."),
+        (
+            "",
+            "Este archivo se generó con «Exportar catálogo»: se puede editar y volver "
+            "a importarlo. Al importarlo se actualizan el nombre, el precio y el resto "
+            "de datos de los productos que ya existen.",
+        ),
+    ]
+    for columna, texto in instrucciones:
+        ayuda.append([columna, texto])
+    ayuda.column_dimensions["A"].width = 38
+    ayuda.column_dimensions["B"].width = 90
+    ayuda.freeze_panes = "A2"
+
+    buffer = io.BytesIO()
+    libro.save(buffer)
+    return buffer.getvalue()
+
+
+__all__ = [
+    "confirmar",
+    "exportar_catalogo",
+    "leer_filas",
+    "previsualizar",
+    "plantilla_excel",
+]
 
 

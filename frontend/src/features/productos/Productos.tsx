@@ -22,13 +22,14 @@ import {
   useToast,
 } from '@/design-system';
 import { claves } from '@/shared/api/clavesConsulta';
-import { catalogoApi } from '@/shared/api/endpoints';
+import { catalogoApi, importacionApi } from '@/shared/api/endpoints';
 import { Decimal } from '@/shared/format/decimal';
 import { errorDeLongitud, reglaDe } from '@/shared/contrato/reglas';
 import { formatearCantidad } from '@/shared/format/formato';
 import { useRetraso } from '@/shared/hooks/useRetraso';
 import { esSinPermisos, mensajeDeError } from '@/shared/hooks/errores';
 import { registrarOperacion } from '@/shared/estado/operaciones';
+import { guardarArchivo } from '@/shared/utils/descargas';
 import { useAutenticacion } from '@/shared/auth/ProveedorAutenticacion';
 import { FormularioProducto, type DatosProductoFormulario } from './FormularioProducto';
 import { ImportarCatalogo } from './ImportarCatalogo';
@@ -174,6 +175,22 @@ export function Productos() {
     onError: (error) => notificar(mensajeDeError(error), 'error'),
   });
 
+  const [exportando, setExportando] = useState(false);
+
+  /** Descarga el catálogo actual en un Excel que se puede volver a importar. */
+  async function exportar() {
+    setExportando(true);
+    try {
+      const archivo = await importacionApi.exportarCatalogo();
+      guardarArchivo(archivo, 'catalogo-siv.xlsx');
+      notificar('Se descargó el catálogo. Edítelo y vuelva a importarlo.', 'exito');
+    } catch (error) {
+      notificar(mensajeDeError(error), 'error');
+    } finally {
+      setExportando(false);
+    }
+  }
+
   const datos = listado.data;
 
   return (
@@ -188,6 +205,15 @@ export function Productos() {
         </div>
         {puede('catalogo.gestionar') ? (
           <div className="flex flex-wrap gap-2">
+            <Button
+              variante="secundario"
+              onClick={() => void exportar()}
+              disabled={exportando}
+              cargando={exportando}
+              textoCargando="Exportando…"
+            >
+              Exportar catálogo
+            </Button>
             <Button variante="secundario" onClick={() => setModalImportar(true)}>
               Importar desde Excel
             </Button>

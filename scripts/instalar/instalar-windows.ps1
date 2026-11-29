@@ -30,6 +30,7 @@ param(
     [string]$NombreBaseDatos = "siv_almacen_vivo",
     [switch]$ConDocker,
     [switch]$SinCatalogo,
+    [switch]$ConStockInicial,
     [switch]$SinVerificarMedioSaco,
     [switch]$SinInicioAutomatico,
     [switch]$SinTareaRespaldo
@@ -264,11 +265,20 @@ Exito "Usuario 'admin' creado."
 if (-not $SinCatalogo) {
     Paso 8 "Catálogo consolidado"
     Push-Location (Join-Path $Raiz "backend")
-    & $Python -m app.cli.cargar_catalogo_consolidado
+    if ($ConStockInicial) {
+        & $Python -m app.cli.cargar_catalogo_consolidado
+    } else {
+        # Sin inventario inicial: el sistema arranca con las existencias en
+        # cero y el stock se carga con el conteo físico de la tienda.
+        & $Python -m app.cli.cargar_catalogo_consolidado --sin-stock
+    }
     $codigo = $LASTEXITCODE
     Pop-Location
     if ($codigo -ne 0) { throw "No se pudo cargar el catálogo consolidado." }
     Exito "Catalogo consolidado cargado."
+    if (-not $ConStockInicial) {
+        Exito "El stock empieza en cero: carguelo con el conteo fisico."
+    }
 }
 if (-not $SinVerificarMedioSaco) {
     Paso 9 "Comprobación de la regla de medio saco"

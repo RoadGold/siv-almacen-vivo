@@ -262,6 +262,26 @@ def plantilla_importacion(
     )
 
 
+@router.get("/exportar")
+def exportar_catalogo(
+    _: Usuario = Depends(requiere_permiso(Permiso.CATALOGO_GESTIONAR)),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Exporta el catálogo actual a un Excel que se puede volver a importar.
+
+    Sirve para poner los precios de venta de todo el catálogo en una hoja de
+    cálculo: se edita la hoja y se vuelve a importar.
+    """
+    contenido = importador.exportar_catalogo(db)
+    return Response(
+        content=contenido,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": 'attachment; filename="catalogo-siv.xlsx"'
+        },
+    )
+
+
 @router.post("/importar/previsualizar", response_model=PrevisualizacionImportacion)
 async def previsualizar_importacion(
     archivo: UploadFile = File(...),

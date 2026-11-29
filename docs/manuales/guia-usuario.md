@@ -1,4 +1,4 @@
-# Guía de usuario · SIV · Almacén Vivo
+# Guía de usuario · Molinera Sequeiros
 
 > Guía completa de uso del sistema, pantalla por pantalla. No requiere conocimientos técnicos.
 > Para la instalación y el mantenimiento del equipo, ver la [guía del administrador](administrador.md).
@@ -25,7 +25,7 @@ Convenciones usadas en el texto:
 
 ### 1.1 Abrir el sistema
 
-1. Abra el acceso directo **SIV · Almacén Vivo** (o la dirección del equipo, por ejemplo
+1. Abra el sistema desde el acceso directo del escritorio (o la dirección del equipo, por ejemplo
    `http://localhost:8000`).
 2. Espere a que aparezca la pantalla de acceso.
 
@@ -514,7 +514,23 @@ Pulse **Importar desde Excel** en el catálogo. El proceso tiene tres pasos obli
 
 > Las filas con errores **nunca** se dan de alta. Corrija el archivo y vuelva a subirlo.
 
-### 7.6 Importar el inventario inicial
+### 7.7 Exportar el catálogo a Excel
+
+Pulse **Exportar catálogo** en el catálogo. Se descarga `catalogo-siv.xlsx` con **una fila
+por presentación** y los datos actuales: código, nombre, categoría, marca, unidad base,
+presentación de venta, equivalencia, **precio de venta**, costo de referencia y si admite
+media unidad.
+
+Ese archivo sirve para dos cosas:
+
+- **Poner los precios**: abra la hoja, rellene la columna «Precio de venta» (y el «Costo de
+  referencia» si lo conoce) y vuelva a importarlo. El importador **actualiza** el precio de
+  las presentaciones que ya existen.
+- **Hacer el conteo físico**: la columna «Stock inicial» va **vacía**; rellénela con la
+  cantidad contada (en unidades: un saco = 1) e impórtela marcando «Aplicar también el
+  stock inicial». El stock entra como **saldo inicial**, que no es una compra.
+
+### 7.8 Importar el inventario inicial
 
 La carga del inventario con el que arranca el negocio no es una compra. Se puede hacer desde la
 importación de Excel (marcando **Aplicar stock inicial**) o, producto a producto, desde

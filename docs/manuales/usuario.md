@@ -1,4 +1,4 @@
-# Manual corto de uso · SIV · Almacén Vivo
+# Manual corto de uso · Molinera Sequeiros
 
 > Guía para el personal de la tienda. No requiere conocimientos técnicos.
 >
@@ -7,7 +7,7 @@
 
 ## 1. Entrar al sistema
 
-1. Abra el acceso directo **SIV · Almacén Vivo** (o la dirección del equipo, por ejemplo
+1. Abra el sistema desde el acceso directo del escritorio (o la dirección del equipo, por ejemplo
    `http://localhost:8080`).
 2. Escriba su usuario y contraseña.
 3. El sistema le mostrará la pantalla de inicio con las tres tareas del día.

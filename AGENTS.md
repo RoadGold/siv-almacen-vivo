@@ -59,8 +59,9 @@ powershell -ExecutionPolicy Bypass -File scripts\iniciar\iniciar-windows.ps1 -De
 6. **La base de datos se carga con el catálogo consolidado.** El archivo fuente es
    `datos/catalogo/Catalogo_SIV_consolidado.md` y se carga con
    `python -m app.cli.cargar_catalogo_consolidado` (idempotente, con `--simular`).
-   La API de la UI no crea catálogo; los **precios de venta** se cargan a mano desde
-   «Gestionar productos → Editar».
+   Con `--sin-stock` entra el catálogo **sin existencias** (lo que usa el instalador de
+   producción). Los **precios de venta** se cargan exportando el catálogo a Excel
+   (`GET /catalogo/exportar`), editando la hoja y volviéndola a importar.
 7. **Cuidado con los comandos que vacían la base.** `limpiar_operacion` conserva el
    catálogo; `reiniciar_base` lo borra todo; `limpiar_desarrollo` trunca absolutamente
    todo. Los dos primeros aceptan `--simular`: úsalo primero y haz un respaldo.

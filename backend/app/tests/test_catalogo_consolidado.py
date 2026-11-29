@@ -23,7 +23,13 @@ from app.cli.cargar_catalogo_consolidado import (
     _kilos_del_nombre,
     ARCHIVO_POR_DEFECTO,
 )
-from app.db.models import LoteInventario, Producto, ProductoProveedor, Proveedor
+from app.db.models import (
+    Existencia,
+    LoteInventario,
+    Producto,
+    ProductoProveedor,
+    Proveedor,
+)
 
 
 @pytest.fixture(scope="module")
@@ -156,3 +162,106 @@ class TestCargaEnLaBase:
         assert conciliacion["con_control"] == 118
         assert conciliacion["diferencias_stock"] == []
         assert conciliacion["diferencias_fraccion"] == []
+
+
+class TestCargaSinStock:
+    """En producción el sistema arranca con las existencias en cero."""
+
+    def test_no_crea_lotes_ni_existencias(self, db: Session, unidades, almacen) -> None:
+        from app.cli.cargar_catalogo_consolidado import cargar
+
+        resumen = cargar(db, con_stock=False)
+
+        assert resumen["productos"] == 150
+        assert resumen["lotes_iniciales"] == 0
+        assert resumen["con_stock"] == 0
+
+        productos = db.execute(select(func.count(Producto.id))).scalar_one()
+        lotes = db.execute(select(func.count(LoteInventario.id))).scalar_one()
+        existencias = db.execute(select(func.count(Existencia.id))).scalar_one()
+        assert productos == 150
+        assert lotes == 0
+        assert existencias == 0
+
+    def test_el_catalogo_queda_completo_aun_sin_stock(
+        self, db: Session, unidades, almacen
+    ) -> None:
+        from app.cli.cargar_catalogo_consolidado import cargar
+
+        cargar(db, con_stock=False)
+
+        con_fraccion = [
+            producto
+            for producto in db.execute(select(Producto)).scalars().all()
+            if producto.permite_fraccion
+        ]
+        assert len(con_fraccion) == 7
+        for producto in db.execute(select(Producto)).scalars().all():
+            assert producto.unidad_base.codigo == "UND"
+            assert len([p for p in producto.presentaciones if p.activo]) == 1
+
+
+class TestExportarCatalogo:
+    """El Excel exportado se puede volver a importar (es la forma de poner precios)."""
+
+    def test_exporta_una_fila_por_presentacion(self, db: Session, catalogo_cargado: dict) -> None:
+        from app.services import importador
+
+        contenido = importador.exportar_catalogo(db)
+        filas = importador.leer_filas(contenido, "catalogo-siv.xlsx")
+
+        assert len(filas) == 150
+        primera = filas[0]
+        assert primera.codigo
+        assert primera.nombre
+        assert primera.presentacion
+        assert primera.unidad_base == "UND"
+        assert primera.factor_base
+        # El stock inicial va vacío: la hoja sirve de conteo físico.
+        assert primera.stock_inicial == ""
+
+    def test_el_archivo_exportado_actualiza_los_precios(
+        self, db: Session, catalogo_cargado: dict, unidades, almacen
+    ) -> None:
+        import io
+
+        from openpyxl import Workbook
+
+        from app.services import importador
+
+        producto = db.execute(select(Producto).order_by(Producto.id)).scalars().first()
+        presentacion = producto.presentaciones[0]
+
+        libro = Workbook()
+        hoja = libro.active
+        hoja.append([importador.TITULOS[columna] for columna in importador.COLUMNAS])
+        hoja.append(
+            [
+                producto.codigo,
+                producto.nombre,
+                "",
+                "",
+                "UND",
+                "",
+                presentacion.nombre,
+                presentacion.factor_base,
+                "150.00",
+                "",
+                "",
+                "NO",
+                "",
+                "",
+                "",
+                "",
+                "",
+            ]
+        )
+        buffer = io.BytesIO()
+        libro.save(buffer)
+
+        resultado = importador.confirmar(db, buffer.getvalue(), "catalogo-siv.xlsx")
+        assert resultado["rechazadas"] == 0
+        assert resultado["productos_actualizados"] == 1
+
+        db.refresh(presentacion)
+        assert Decimal(presentacion.precio_venta) == Decimal("150")

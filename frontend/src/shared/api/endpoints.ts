@@ -434,6 +434,8 @@ export const adminApi = {
 export const importacionApi = {
   /** Descarga la plantilla Excel del catálogo. */
   plantilla: () => descargar('/catalogo/importar/plantilla'),
+  /** Descarga el catálogo actual en un Excel que se puede volver a importar. */
+  exportarCatalogo: () => descargar('/catalogo/exportar'),
   /** Analiza el archivo sin escribir nada en la base de datos. */
   previsualizar: (archivo: File) => {
     const datos = new FormData();

@@ -1,4 +1,4 @@
-# Manual técnico · SIV · Almacén Vivo
+# Manual técnico · Molinera Sequeiros
 
 > Guía para quien administra el equipo donde vive el sistema.
 
@@ -176,12 +176,18 @@ cd backend
 
 # Volver a llenarla con el catálogo consolidado
 .\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado
+
+# O solo el catálogo, dejando las existencias en cero (arranque en producción)
+.\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado --sin-stock
 ```
 
 Las secuencias se reinician: la primera venta será la `V-000001` y el primer ingreso el `A-000001`.
 
 > **Haga un respaldo antes** (`scripts\respaldo\crear-respaldo.ps1`): ninguna de estas dos
 > operaciones se puede deshacer.
+
+Para **actualizar una instalación que ya existe** (equipo de producción), siga la guía
+[Actualizar el sistema y la base de datos](actualizar-produccion.md).
 
 El **esquema** de la base está en
 [`esquema-base-datos.md`](esquema-base-datos.md) y se regenera desde la base viva con

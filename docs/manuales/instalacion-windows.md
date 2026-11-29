@@ -1,6 +1,6 @@
 # Instalación en otro ordenador Windows
 
-Guía paso a paso para dejar **SIV · Almacén Vivo** funcionando en un equipo
+Guía paso a paso para dejar **Molinera Sequeiros** funcionando en un equipo
 Windows nuevo, con arranque automático al encenderlo.
 
 > El sistema es **local**: todo corre en ese ordenador, sin Internet. La base
@@ -154,11 +154,18 @@ cd ..
 # 5. Usuario administrador
 .\backend\.venv\Scripts\python.exe scripts\instalar\instalar.py --usuario admin --password "mi-clave"
 
-# 6. Catálogo consolidado (150 productos con su stock inicial)
+# 6. Catálogo consolidado (150 productos, sin existencias)
 cd backend
-.\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado
+.\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado --sin-stock
 cd ..
 ```
+
+El catálogo entra **sin existencias**: el stock se cuenta en la tienda y se carga después
+(con la hoja de conteo o desde la ficha de cada producto). Si prefiere que entren los
+conteos del archivo, use `cargar_catalogo_consolidado` sin `--sin-stock`.
+
+> Si el equipo **ya tiene** el sistema instalado y quiere actualizarlo, siga la guía
+> [Actualizar el sistema y la base de datos](actualizar-produccion.md).
 
 ---
 

@@ -1,9 +1,20 @@
-# Carga inicial del catálogo · SIV · Almacén Vivo
+# Carga inicial del catálogo · Molinera Sequeiros
 
 > Procedimiento para cargar en el sistema **todos los productos que ya tenía el
 > negocio**, incluidos los que todavía no tienen proveedor conocido.
 >
 > Tiempo estimado: 1 sesión de trabajo. No requiere conocimientos técnicos.
+
+> **El catálogo consolidado ya está cargado.** El sistema llega con los 150 productos de
+> `datos/catalogo/Catalogo_SIV_consolidado.md`, sus presentaciones de venta y sus
+> proveedores (los que no tienen proveedor están en el proveedor **«Por asignar»**).
+>
+> Este procedimiento sirve para **lo que falta**: poner los precios de venta, corregir
+> datos y cargar el conteo físico. La forma más cómoda es **exportar el catálogo**
+> (*Gestionar → Productos → Exportar catálogo*), editar la hoja de cálculo y volver a
+> importarla: el importador actualiza los productos que ya existen.
+>
+> Si parte de cero (sin catálogo previo), siga los pasos de abajo tal cual.
 
 ---
 

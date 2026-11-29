@@ -643,8 +643,22 @@ def _escribir_mapa_codigos(productos: list[ProductoConsolidado]) -> None:
             escritor.writerow([item.codigo_archivo, item.codigo, item.nombre, item.proveedor])
 
 
-def cargar(db: Session, archivo: Path | None = None, simular: bool = False) -> dict[str, Any]:
-    """Carga el catálogo consolidado. Devuelve el resumen de lo hecho."""
+def cargar(
+    db: Session,
+    archivo: Path | None = None,
+    simular: bool = False,
+    con_stock: bool = True,
+) -> dict[str, Any]:
+    """Carga el catálogo consolidado. Devuelve el resumen de lo hecho.
+
+    Con `con_stock=False` se crea el catálogo (productos, presentaciones,
+    proveedores y la regla de «medio saco») pero **no el inventario inicial**:
+    las existencias quedan en cero. Es lo que se usa en la instalación de
+    producción, donde el sistema arranca sin mercadería en bodega y el stock
+    se carga con el conteo físico.
+
+    No borra el stock que ya exista: solo deja de crearlo.
+    """
     ruta = archivo or ARCHIVO_POR_DEFECTO
     if not ruta.exists():
         raise RuntimeError(f"No se encuentra el catálogo consolidado: {ruta}")
@@ -670,8 +684,8 @@ def cargar(db: Session, archivo: Path | None = None, simular: bool = False) -> d
         "presentaciones": sum(1 for p in productos if p.presentacion),
         "proveedores": len({p.proveedor for p in productos}),
         "categorias": len({p.categoria for p in productos}),
-        "con_stock": sum(1 for p in productos if dec(p.stock_inicial) > 0),
-        "con_fraccion": sum(1 for p in productos if p.permite_fraccion),
+        "con_stock": sum(1 for p in productos if dec(p.stock_inicial) > 0) if con_stock else 0,
+        "admite_fraccion": sum(1 for p in productos if p.permite_fraccion),
         "nuevos": 0,
         "actualizados": 0,
         "desactivados": 0,
@@ -716,7 +730,7 @@ def cargar(db: Session, archivo: Path | None = None, simular: bool = False) -> d
         else:
             resumen["actualizados"] += 1
 
-        if _cargar_stock_inicial(db, producto, item, almacen.id, usuario_id):
+        if con_stock and _cargar_stock_inicial(db, producto, item, almacen.id, usuario_id):
             resumen["lotes_iniciales"] += 1
 
     resumen["desactivados"] = _desactivar_sobrantes(
@@ -743,11 +757,24 @@ def main() -> int:
         default=None,
         help=f"Catálogo a cargar (por defecto: {ARCHIVO_POR_DEFECTO}).",
     )
+    analizador.add_argument(
+        "--sin-stock",
+        action="store_true",
+        help=(
+            "Carga el catálogo pero no el inventario inicial: las existencias "
+            "quedan en cero (es lo que se usa en la instalación de producción)."
+        ),
+    )
     argumentos = analizador.parse_args()
 
     db = SessionLocal()
     try:
-        resumen = cargar(db, archivo=argumentos.archivo, simular=argumentos.simular)
+        resumen = cargar(
+            db,
+            archivo=argumentos.archivo,
+            simular=argumentos.simular,
+            con_stock=not argumentos.sin_stock,
+        )
     finally:
         db.close()
 
@@ -758,7 +785,9 @@ def main() -> int:
     print(f"  Proveedores:          {resumen['proveedores']}")
     print(f"  Categorías:           {resumen['categorias']}")
     print(f"  Con stock inicial:    {resumen['con_stock']}")
-    print(f"  Admiten media unidad: {resumen['con_fraccion']}")
+    print(f"  Admiten media unidad: {resumen['admite_fraccion']}")
+    if not argumentos.simular and argumentos.sin_stock:
+        print("  Inventario inicial:   NO (las existencias quedan en cero)")
     if not argumentos.simular:
         print(f"  Productos nuevos:     {resumen['nuevos']}")
         print(f"  Productos actualizados: {resumen['actualizados']}")
