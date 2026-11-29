@@ -89,6 +89,7 @@ export const catalogoApi = {
   actualizarProducto: (
     id: number,
     cambios: {
+      codigo?: string;
       nombre?: string;
       descripcion?: string | null;
       categoria_id?: number | null;
@@ -110,6 +111,22 @@ export const catalogoApi = {
       permite_fraccion: boolean;
     },
   ) => api.post<Presentacion>(`/catalogo/productos/${productoId}/presentaciones`, cuerpo),
+  actualizarPresentacion: (
+    presentacionId: number,
+    cambios: {
+      nombre?: string;
+      factor_base?: string;
+      precio_venta?: string;
+      costo_referencia?: string;
+      codigo_barras?: string | null;
+      es_compra?: boolean;
+      es_venta?: boolean;
+      permite_fraccion?: boolean;
+      activo?: boolean;
+    },
+  ) => api.patch<Presentacion>(`/catalogo/presentaciones/${presentacionId}`, cambios),
+  desactivarPresentacion: (presentacionId: number) =>
+    api.delete<Presentacion>(`/catalogo/presentaciones/${presentacionId}`),
   unidades: () => api.get<UnidadMedida[]>('/catalogo/unidades'),
   categorias: () => api.get<Categoria[]>('/catalogo/categorias'),
   marcas: () => api.get<Marca[]>('/catalogo/marcas'),

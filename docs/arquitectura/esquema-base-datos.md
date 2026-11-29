@@ -229,7 +229,7 @@ Categorías de los productos (balanceados, mascotas, primario, medicamentos…).
 | `created_at` | timestamptz | no |  | `now()` |
 | `updated_at` | timestamptz | no |  | `now()` |
 
-Filas ahora mismo: **0**.
+Filas ahora mismo: **5**.
 
 Índices: `pk_categorias`.
 
@@ -245,7 +245,7 @@ Marcas de los productos (Vitamaxpro, Invita, Tomasino, Sequeiros…).
 | `created_at` | timestamptz | no |  | `now()` |
 | `updated_at` | timestamptz | no |  | `now()` |
 
-Filas ahora mismo: **0**.
+Filas ahora mismo: **15**.
 
 Índices: `pk_marcas`.
 
@@ -269,7 +269,7 @@ Maestro de productos. `nombre_normalizado` es el nombre sin acentos ni mayúscul
 | `created_at` | timestamptz | no |  | `now()` |
 | `updated_at` | timestamptz | no |  | `now()` |
 
-Filas ahora mismo: **0**.
+Filas ahora mismo: **150**.
 
 Índices: `ix_productos_nombre_normalizado`, `pk_productos`, `uq_productos_codigo`.
 
@@ -293,7 +293,7 @@ Los empaques de cada producto (saco 40 kg, caja x24, bolsa 1 kg). `factor_base` 
 | `created_at` | timestamptz | no |  | `now()` |
 | `updated_at` | timestamptz | no |  | `now()` |
 
-Filas ahora mismo: **0**.
+Filas ahora mismo: **150**.
 
 Índices: `ix_presentaciones_producto_codigo_barras`, `ix_presentaciones_producto_producto_id`, `pk_presentaciones_producto`, `uq_pp_producto_nombre`.
 
@@ -317,7 +317,7 @@ Los proveedores (distribuidores).
 | `created_at` | timestamptz | no |  | `now()` |
 | `updated_at` | timestamptz | no |  | `now()` |
 
-Filas ahora mismo: **0**.
+Filas ahora mismo: **15**.
 
 Índices: `ix_proveedores_ruc`, `pk_proveedores`, `uq_proveedores_codigo`.
 
@@ -338,7 +338,7 @@ Vínculo N:M entre productos y proveedores, con su presentación habitual y el �
 | `created_at` | timestamptz | no |  | `now()` |
 | `updated_at` | timestamptz | no |  | `now()` |
 
-Filas ahora mismo: **0**.
+Filas ahora mismo: **150**.
 
 Índices: `ix_productos_proveedores_producto_id`, `ix_productos_proveedores_proveedor_id`, `pk_productos_proveedores`, `uq_pp_proveedor_producto`.
 
@@ -371,7 +371,7 @@ Cada línea de ingreso crea un lote: su stock, su costo y su precio de venta pro
 | `costo_transporte` | numeric(14,2) | no |  | `'0'::numeric` |
 | `proveedor_id` | integer | sí | FK → `proveedores.id` (set null) | — |
 
-Filas ahora mismo: **0**.
+Filas ahora mismo: **109**.
 
 Índices: `ix_lotes_inventario_abastecimiento_id`, `ix_lotes_inventario_almacen_id`, `ix_lotes_inventario_estado`, `ix_lotes_inventario_fecha_ingreso`, `ix_lotes_inventario_producto_id`, `ix_lotes_inventario_proveedor_id`, `pk_lotes_inventario`, `uq_lotes_inventario_codigo_lote`.
 
@@ -388,7 +388,7 @@ Precio de venta de una presentación dentro de un lote (un mismo lote se puede v
 | `created_at` | timestamptz | no |  | `now()` |
 | `updated_at` | timestamptz | no |  | `now()` |
 
-Filas ahora mismo: **0**.
+Filas ahora mismo: **109**.
 
 Índices: `ix_lotes_precios_lote_id`, `ix_lotes_precios_presentacion_id`, `pk_lotes_precios`, `uq_lotes_precios_lote_presentacion`.
 
@@ -405,7 +405,7 @@ Stock consolidado por (almacén, producto). Es la lectura rápida; su valor se r
 | `costo_promedio_base` | numeric(16,6) | no |  | — |
 | `updated_at` | timestamptz | no |  | `now()` |
 
-Filas ahora mismo: **0**.
+Filas ahora mismo: **109**.
 
 Índices: `ix_existencias_almacen_id`, `ix_existencias_producto_id`, `pk_existencias`, `uq_existencias_almacen_producto`.
 
@@ -429,7 +429,7 @@ El kardex: cada entrada, salida, reverso y ajuste con su saldo. Nunca se borra.
 | `created_at` | timestamptz | no |  | `now()` |
 | `lote_id` | integer | sí | FK → `lotes_inventario.id` (set null) | — |
 
-Filas ahora mismo: **0**.
+Filas ahora mismo: **109**.
 
 Índices: `ix_movimientos_inventario_almacen_id`, `ix_movimientos_inventario_created_at`, `ix_movimientos_inventario_lote_id`, `ix_movimientos_inventario_producto_id`, `ix_movimientos_inventario_tipo`, `pk_movimientos_inventario`.
 
@@ -654,8 +654,7 @@ cd backend
 .\.venv\Scripts\python.exe -m app.cli.reiniciar_base --simular
 .\.venv\Scripts\python.exe -m app.cli.reiniciar_base
 
-# Volver a llenarla
-.\.venv\Scripts\python.exe -m app.cli.datos_balanceados_cargar
-.\.venv\Scripts\python.exe -m app.cli.cargar_inventario_tienda
+# Volver a llenarla con el catálogo consolidado
+.\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado
 ```
 

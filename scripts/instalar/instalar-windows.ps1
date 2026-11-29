@@ -30,7 +30,7 @@ param(
     [string]$NombreBaseDatos = "siv_almacen_vivo",
     [switch]$ConDocker,
     [switch]$SinCatalogo,
-    [switch]$SinInventarioTienda,
+    [switch]$SinVerificarMedioSaco,
     [switch]$SinInicioAutomatico,
     [switch]$SinTareaRespaldo
 )
@@ -262,22 +262,22 @@ Exito "Usuario 'admin' creado."
 
 # --- 8. Catálogo e inventario -------------------------------------------------
 if (-not $SinCatalogo) {
-    Paso 8 "Catálogo de balanceados"
+    Paso 8 "Catálogo consolidado"
     Push-Location (Join-Path $Raiz "backend")
-    & $Python -m app.cli.datos_balanceados_cargar
+    & $Python -m app.cli.cargar_catalogo_consolidado
     $codigo = $LASTEXITCODE
     Pop-Location
-    if ($codigo -ne 0) { throw "No se pudo cargar el catálogo de balanceados." }
-    Exito "Catalogo cargado."
+    if ($codigo -ne 0) { throw "No se pudo cargar el catálogo consolidado." }
+    Exito "Catalogo consolidado cargado."
 }
-if (-not $SinInventarioTienda) {
-    Paso 9 "Inventario de la tienda"
+if (-not $SinVerificarMedioSaco) {
+    Paso 9 "Comprobación de la regla de medio saco"
     Push-Location (Join-Path $Raiz "backend")
-    & $Python -m app.cli.cargar_inventario_tienda
+    & $Python -m app.cli.verificar_medio_saco
     $codigo = $LASTEXITCODE
     Pop-Location
-    if ($codigo -ne 0) { throw "No se pudo cargar el inventario de la tienda." }
-    Exito "Inventario de la tienda cargado."
+    if ($codigo -ne 0) { throw "La regla de medio saco no se cumple." }
+    Exito "Regla de medio saco comprobada."
 }
 
 

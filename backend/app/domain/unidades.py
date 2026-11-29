@@ -9,6 +9,9 @@ from app.db.models import Dimension
 
 ZERO = Decimal("0")
 
+#: Precisión con la que se guardan las cantidades (columnas `Numeric(20, 4)`).
+PRECISION_CANTIDAD = Decimal("0.0001")
+
 
 class ErrorNegocio(Exception):
     """Error de regla de negocio, traducible a una respuesta de API clara."""
@@ -176,17 +179,24 @@ def convertir_a_base(
         )
 
     crudo = cantidad * factor_base
-    paso = Decimal(paso_minimo_base or 1)
-    redondeado = (crudo / paso).quantize(Decimal("1"), rounding=ROUND_HALF_UP) * paso
 
-    if abs(redondeado - crudo) > (paso / 2):
-        raise ErrorValidacionUnidad(
-            "La cantidad convertida no respeta el paso mínimo de la unidad base.",
-            detalle={
-                "cantidad_base_calculada": str(crudo),
-                "paso_minimo": str(paso),
-            },
-        )
+    if permite_fraccion:
+        # La presentación admite medias: el stock se mueve en fracciones de la
+        # unidad base (vender medio saco descuenta 0,5 unidades). No se ajusta
+        # al paso mínimo, que es entero y redondearía 0,5 hacia arriba.
+        redondeado = crudo.quantize(PRECISION_CANTIDAD, rounding=ROUND_HALF_UP)
+    else:
+        paso = Decimal(paso_minimo_base or 1)
+        redondeado = (crudo / paso).quantize(Decimal("1"), rounding=ROUND_HALF_UP) * paso
+
+        if abs(redondeado - crudo) > (paso / 2):
+            raise ErrorValidacionUnidad(
+                "La cantidad convertida no respeta el paso mínimo de la unidad base.",
+                detalle={
+                    "cantidad_base_calculada": str(crudo),
+                    "paso_minimo": str(paso),
+                },
+            )
 
     return Conversion(
         cantidad_presentacion=cantidad,

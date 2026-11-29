@@ -963,3 +963,162 @@ def test_14_venta_de_dos_medios_sacos_y_costo_con_transporte(
     lotes = _lotes(cliente, cabeceras_admin, balanceado["id"])
     assert lotes[0]["cantidad_disponible"] == "360000"
     assert lotes[0]["cantidad_disponible_presentacion"] == "9"
+
+
+# --- Prueba 16: medio saco con unidad base UND ------------------------------
+def test_16_medio_saco_con_unidad_base_und(cliente, cabeceras_admin, cabeceras_vendedor, unidades, almacen):
+    """Con base UND, vender medio saco descuenta 0,5 y no 1.
+
+    El paso mínimo de la unidad es 1 (entero): si se ajustara a él, 0,5
+    redondearía a 1 y el stock bajaría el doble de lo vendido.
+    """
+    producto = cliente.post(
+        "/api/v1/catalogo/productos",
+        json={
+            "codigo": "SACO-UND",
+            "nombre": "Crecimiento 40 kg",
+            "unidad_base_id": unidades["UND"].id,
+            "permite_fraccion": True,
+            "presentaciones": [
+                {
+                    "nombre": "saco 40 kg",
+                    "factor_base": "1",
+                    "precio_venta": "120.00",
+                    "permite_fraccion": True,
+                }
+            ],
+        },
+        headers=cabeceras_admin,
+    ).json()
+    presentacion = producto["presentaciones"][0]
+    proveedor = cliente.post(
+        "/api/v1/proveedores",
+        json={"codigo": "PRV-UND", "razon_social": "Vitamaxpro"},
+        headers=cabeceras_admin,
+    ).json()
+
+    ingreso = cliente.post(
+        "/api/v1/abastecimientos",
+        json={
+            "proveedor_id": proveedor["id"],
+            "almacen_id": almacen.id,
+            "documento": "F001-UND",
+            "lineas": [
+                {
+                    "producto_id": producto["id"],
+                    "presentacion_id": presentacion["id"],
+                    "cantidad": "10",
+                    "costo_unitario": "80.00",
+                    "precio_venta": "120.00",
+                }
+            ],
+        },
+        headers=cabeceras_admin,
+    )
+    assert ingreso.status_code == 201, ingreso.text
+
+    lotes = _lotes(cliente, cabeceras_admin, producto["id"])
+    assert lotes[0]["cantidad_disponible"] == "10"
+
+    venta = cliente.post(
+        "/api/v1/ventas",
+        json={
+            "almacen_id": almacen.id,
+            "lineas": [
+                {
+                    "producto_id": producto["id"],
+                    "presentacion_id": presentacion["id"],
+                    "cantidad": "0.5",
+                    "lote_id": lotes[0]["id"],
+                }
+            ],
+        },
+        headers=cabeceras_vendedor,
+    )
+    assert venta.status_code == 201, venta.text
+    # Medio saco a S/ 120 = S/ 60, y el stock baja 0,5 unidades.
+    assert venta.json()["total"] == "60"
+
+    lotes = _lotes(cliente, cabeceras_admin, producto["id"])
+    assert lotes[0]["cantidad_disponible"] == "9.5"
+
+
+# --- Prueba 17: un lote sin precio propio usa el del catálogo ---------------
+def test_17_el_lote_sin_precio_usa_el_precio_de_la_presentacion(
+    cliente, cabeceras_admin, cabeceras_vendedor, unidades, almacen
+):
+    """El stock inicial se cuenta antes de conocer los precios.
+
+    Si el lote no tiene precio propio (0), la venta usa el precio de la
+    presentación del catálogo: así, el precio cargado en «Gestionar productos»
+    sirve para todo el inventario inicial.
+    """
+    producto = cliente.post(
+        "/api/v1/catalogo/productos",
+        json={
+            "codigo": "SIN-PRECIO",
+            "nombre": "Maíz quintal",
+            "unidad_base_id": unidades["UND"].id,
+            "presentaciones": [
+                {"nombre": "saco", "factor_base": "1", "precio_venta": "0"}
+            ],
+        },
+        headers=cabeceras_admin,
+    ).json()
+    presentacion = producto["presentaciones"][0]
+    proveedor = cliente.post(
+        "/api/v1/proveedores",
+        json={"codigo": "PRV-SINPRECIO", "razon_social": "Mayorista"},
+        headers=cabeceras_admin,
+    ).json()
+
+    # Ingreso con el catálogo todavía sin precio de venta: el lote queda en 0.
+    ingreso = cliente.post(
+        "/api/v1/abastecimientos",
+        json={
+            "proveedor_id": proveedor["id"],
+            "almacen_id": almacen.id,
+            "documento": "F001-SINPRECIO",
+            "lineas": [
+                {
+                    "producto_id": producto["id"],
+                    "presentacion_id": presentacion["id"],
+                    "cantidad": "5",
+                    "costo_unitario": "90.00",
+                }
+            ],
+        },
+        headers=cabeceras_admin,
+    )
+    assert ingreso.status_code == 201, ingreso.text
+
+    lotes = _lotes(cliente, cabeceras_admin, producto["id"])
+    assert lotes[0]["precio_venta"] == "0"
+
+    # Se carga el precio de venta en el catálogo (como en «Gestionar productos»).
+    precio = cliente.patch(
+        f"/api/v1/catalogo/presentaciones/{presentacion['id']}",
+        json={"precio_venta": "150.00"},
+        headers=cabeceras_admin,
+    )
+    assert precio.status_code == 200, precio.text
+    assert Decimal(precio.json()["precio_venta"]) == Decimal("150")
+
+    venta = cliente.post(
+        "/api/v1/ventas",
+        json={
+            "almacen_id": almacen.id,
+            "lineas": [
+                {
+                    "producto_id": producto["id"],
+                    "presentacion_id": presentacion["id"],
+                    "cantidad": "1",
+                    "lote_id": lotes[0]["id"],
+                }
+            ],
+        },
+        headers=cabeceras_vendedor,
+    )
+    assert venta.status_code == 201, venta.text
+    # Se cobra el precio del catálogo (S/ 150), no el 0 del lote.
+    assert venta.json()["total"] == "150"

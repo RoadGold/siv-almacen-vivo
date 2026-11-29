@@ -56,9 +56,11 @@ powershell -ExecutionPolicy Bypass -File scripts\iniciar\iniciar-windows.ps1 -De
 5. **El enrutado usa `HashRouter`** (`frontend/src/main.tsx`): las rutas son
    `/#/vender`. El backend sí tiene una ruta comodín que serviría para `BrowserRouter`,
    pero cambiar el router implica cambiar las dos cosas.
-6. **La base de datos está vacía a propósito.** No hay productos ni stock: se cargan
-   con los CLI de `backend/app/cli/` (`datos_balanceados_cargar` y después
-   `cargar_inventario_tienda`). La API de la UI no crea catálogo.
+6. **La base de datos se carga con el catálogo consolidado.** El archivo fuente es
+   `datos/catalogo/Catalogo_SIV_consolidado.md` y se carga con
+   `python -m app.cli.cargar_catalogo_consolidado` (idempotente, con `--simular`).
+   La API de la UI no crea catálogo; los **precios de venta** se cargan a mano desde
+   «Gestionar productos → Editar».
 7. **Cuidado con los comandos que vacían la base.** `limpiar_operacion` conserva el
    catálogo; `reiniciar_base` lo borra todo; `limpiar_desarrollo` trunca absolutamente
    todo. Los dos primeros aceptan `--simular`: úsalo primero y haz un respaldo.
@@ -74,8 +76,9 @@ powershell -ExecutionPolicy Bypass -File scripts\iniciar\iniciar-windows.ps1 -De
   presentación en la pantalla de recepción: el usuario puede querer dos lotes.
 - **El transporte se ingresa por unidad** (`costo_transporte_unitario`, por saco); la
   base guarda el total de la línea y el costo del lote ya lo incluye.
-- **La unidad base del balanceado es el gramo**; un saco de 40 kg son 40 000 g. Los
-  productos con «1/2 saco = sí» admiten cantidad fraccionada; los demás, no.
+- **La unidad base es la UND**: una presentación (un saco, una bolsa) es **una unidad**.
+  Vender medio saco descuenta **0,5** del stock; la regla «1/2 saco» sale de la columna
+  «¿Admite fracción?» del catálogo (en blanco = no).
 - **Cada lote recuerda a su proveedor** (`lotes_inventario.proveedor_id`): es lo que
   permite atribuir la venta a un proveedor en el histórico de ganancias.
 
@@ -109,7 +112,7 @@ powershell -ExecutionPolicy Bypass -File scripts\iniciar\iniciar-windows.ps1 -De
 | Formato de números y textos | `frontend/src/shared/format/` |
 | Colores y componentes | `frontend/src/design-system/` (`tokens.css` es la fuente) |
 | Logotipo y recursos de marca | `frontend/src/shared/marca/` + `frontend/scripts/generar-marca.mjs` |
-| Carga de catálogo e inventario | `backend/app/cli/datos_balanceados.py`, `traducir_balanceados.py`, `cargar_inventario_tienda.py` |
+| Carga de catálogo e inventario | `backend/app/cli/cargar_catalogo_consolidado.py` (+ `datos/catalogo/`) |
 
 El backend sirve `frontend/dist`: **después de tocar el frontend hay que compilar**
 (`npm run build`) o el navegador seguirá viendo la versión anterior.

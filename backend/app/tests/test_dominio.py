@@ -91,6 +91,35 @@ def test_presentacion_indivisible_rechaza_fraccion():
         convertir_a_base(Decimal("0.5"), Decimal("1"), 1, permite_fraccion=False)
 
 
+def test_medio_saco_descuenta_media_unidad():
+    """Con unidad base UND, vender medio saco descuenta 0,5 y no 1.
+
+    El paso mínimo de la unidad (1) es entero: si se ajustara a él, 0,5
+    redondearía a 1 y el stock bajaría el doble de lo vendido.
+    """
+    conversion = convertir_a_base(Decimal("0.5"), Decimal("1"), 1, permite_fraccion=True)
+    assert conversion.cantidad_base == Decimal("0.5")
+
+
+def test_dos_emedios_sacos_consumen_una_unidad():
+    conversion = convertir_a_base(Decimal("1"), Decimal("1"), 1, permite_fraccion=True)
+    assert conversion.cantidad_base == Decimal("1")
+
+
+def test_la_fraccion_se_conserva_en_cualquier_cantidad():
+    conversion = convertir_a_base(Decimal("0.25"), Decimal("1"), 1, permite_fraccion=True)
+    assert conversion.cantidad_base == Decimal("0.25")
+
+    conversion = convertir_a_base(Decimal("1.5"), Decimal("1"), 1, permite_fraccion=True)
+    assert conversion.cantidad_base == Decimal("1.5")
+
+
+def test_el_medio_saco_no_rompe_el_paso_minimo_de_las_unidades_pesadas():
+    """Con base GR, medio saco sigue siendo 20 000 gramos."""
+    conversion = convertir_a_base(Decimal("0.5"), Decimal("40000"), 1, permite_fraccion=True)
+    assert conversion.cantidad_base == Decimal("20000")
+
+
 def test_cantidad_no_positiva_rechazada():
     with pytest.raises(Exception):
         convertir_a_base(Decimal("0"), Decimal("1"), 1, permite_fraccion=True)

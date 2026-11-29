@@ -159,57 +159,50 @@ Recorrido de aceptación contra el sistema en marcha:
 Conjunto de datos ficticio para pruebas de rendimiento (10 000 productos · 500 proveedores ·
 100 000 ventas): `backend\.venv\Scripts\python.exe -m app.cli.datos_carga`.
 
-### Catálogo inicial de balanceados
+### Catálogo consolidado de la tienda
 
-El catálogo real del negocio (las listas de precios de VITAMAXPRO/INVITA y de TOMASINO) se
-carga con un comando:
+El catálogo que maneja la tienda (`datos\catalogo\Catalogo_SIV_consolidado.md`) se carga con
+un comando:
 
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m app.cli.datos_balanceados_cargar --simular   # ver qué se cargaría
-.\.venv\Scripts\python.exe -m app.cli.datos_balanceados_cargar             # cargarlo
+.\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado --simular   # ver qué se cargaría
+.\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado             # cargarlo
 ```
 
 Qué hace:
 
-- Crea los dos proveedores (**Vitamaxpro** y **Tomasino**) y las 12 categorías y 3 marcas.
-- Carga **143 productos** con sus **189 presentaciones** (empaques). Un producto es un
-  alimento; una presentación es un empaque («saco 40 kg pellet», «20 x 1 kg polvo»).
-- El stock se lleva en **gramos**: un saco de 40 kg es un factor de 40 000.
-- Los precios de las listas son **lo que paga el negocio**: se guardan como costo de
-  referencia, y el precio de venta se calcula con el **margen del 30 %**.
+- Crea los **15 proveedores** (la columna «Marca» del archivo son los proveedores que
+  suministran cada producto; los que no tienen ninguno se asignan al proveedor
+  **«Por asignar»**), las **5 categorías** y las marcas.
+- Carga los **150 productos** con **una presentación de venta cada uno** (el empaque:
+  «saco 40 kg», «sobre 100 gr», «bolsa 1 kg»…). Si la presentación viene en blanco, se
+  deduce del nombre del producto («X 40 KG» → «saco 40 kg»).
+- El stock se lleva en **unidades** (`UND`): una presentación es una unidad del producto.
+- Aplica la **regla «1/2 saco»**: si la columna «¿Admite fracción?» dice «sí», el producto
+  admite venta de medios sacos (0,5 saco descuenta **0,5**); si dice «no» —o si está en
+  blanco— **solo se vende entero**.
+- Registra el conteo inicial como **lotes de inventario inicial** (`INVENTARIO_INICIAL`).
+- El **código de cada producto se deriva de su nombre** (`VMP-POLLOS-CRECIMIENTO-X-40-KG`)
+  y queda en `datos\catalogo\codigos.csv` la tabla con el código anterior del archivo.
+- Al final **concilia** el catálogo con la hoja de control del archivo y avisa si algún
+  producto no cuadra.
 
-Es **idempotente** y se puede volver a ejecutar cuando el distribuidor mande la lista
-actualizada: los productos se reconocen por marca y nombre (y por el código del
-distribuidor en TOMASINO), así que **ningún producto cambia de código** y no se rompe el
-historial. Los productos que ya no están en la lista se **desactivan**, no se borran.
+Es **idempotente**: se puede volver a ejecutar sin duplicar nada. Los productos que ya no
+están en el catálogo se **desactivan**, no se borran.
 
-### Inventario físico de la tienda
+Los **precios de venta** los carga la persona usuaria desde **Gestionar productos → Editar**
+(la columna del archivo todavía está vacía).
 
-El conteo de bodega (`inventario_tienda.md`, 128 líneas) se carga con:
+### Comprobar la regla de medio saco
 
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m app.cli.cargar_inventario_tienda --simular   # ver qué se cargaría
-.\.venv\Scripts\python.exe -m app.cli.cargar_inventario_tienda             # cargarlo
+.\.venv\Scripts\python.exe -m app.cli.verificar_medio_saco
 ```
 
-Qué hace:
-
-- **Fusiona 9 duplicados** del catálogo base (Avemed, Broiler Tech, Layer Tech, Casta de
-  Campeones ×4 y los cruces de marca CERDOS ENGORDE y MARRANAS LACTANTES): las
-  presentaciones se traspasan al producto principal y el sobrante **se desactiva**, sin
-  borrar nada.
-- Crea los productos que no estaban: **Peces, Sequeiros, Perro y gatos, Producto
-  primario, Medicamento y Bolsas** (103 productos nuevos con sus presentaciones).
-- Aplica la **regla «1/2 saco»**: si la columna dice «sí», el producto admite venta de
-  medios sacos (`0,5` saco = `−1/2` saco, y dos medios = `−1` saco exacto); si dice «no»,
-  **solo se vende por sacos enteros**.
-- Registra el conteo como **lotes de inventario inicial** (`INVENTARIO_INICIAL`), con el
-  costo de referencia y el precio de venta del catálogo. Las líneas sin cantidad (celda
-  vacía) dejan el producto **sin stock**.
-
-Es **idempotente**: se puede volver a ejecutar sin duplicar el stock.
+Comprueba, sobre la base de trabajo, que un producto con «1/2 saco = sí» acepta vender 0,5
+y descuenta 0,5, y que uno con «1/2 saco = no» rechaza la venta fraccionada.
 
 ### Empezar de cero con el catálogo
 
@@ -220,7 +213,7 @@ ingresos, sin stock y sin los datos de ejemplo):
 cd backend
 .\.venv\Scripts\python.exe -m app.cli.limpiar_operacion --simular   # ver qué se borra
 .\.venv\Scripts\python.exe -m app.cli.limpiar_operacion             # limpiar
-.\.venv\Scripts\python.exe -m app.cli.datos_balanceados_cargar       # rehacer los vínculos
+.\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado   # recargar el catálogo
 ```
 
 Qué conserva: los usuarios y sus roles, el almacén, las unidades de medida y **todo el

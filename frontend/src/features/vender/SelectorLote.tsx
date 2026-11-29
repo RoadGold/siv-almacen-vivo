@@ -56,10 +56,24 @@ interface Props {
   onConfirmar: (asignaciones: AsignacionLote[]) => void;
 }
 
-/** Precio de una presentación dentro de un lote (si el lote no lo tiene, el del lote). */
-export function precioDeLote(lote: LoteResumen, presentacionId: number): Decimal {
+/**
+ * Precio de una presentación dentro de un lote (si el lote no lo tiene, el del lote).
+ *
+ * Un lote **sin precio propio** (0) no tapa el precio del catálogo: si se le
+ * pasa `precioPresentacion`, se usa ese. Así, el stock inicial —que se cuenta
+ * antes de conocer los precios— se cobra al precio cargado en el catálogo.
+ */
+export function precioDeLote(
+  lote: LoteResumen,
+  presentacionId: number,
+  precioPresentacion?: string,
+): Decimal {
   const precio = lote.precios.find((item) => item.presentacion_id === presentacionId);
-  return Decimal.desde(precio?.precio ?? lote.precio_venta);
+  const valor = Decimal.desde(precio?.precio ?? lote.precio_venta);
+  if (valor.comparar(0) === 0 && precioPresentacion !== undefined) {
+    return Decimal.desde(precioPresentacion);
+  }
+  return valor;
 }
 function textoDecimalLimpio(valor: Decimal): string {
   const texto = valor.aTexto();
@@ -200,7 +214,7 @@ export function SelectorLote({
       if (texto === '') continue;
       const valor = Decimal.desde(texto);
       if (valor.comparar(Decimal.cero()) <= 0) continue;
-      const precio = precioDeLote(lote, presentacion.id);
+      const precio = precioDeLote(lote, presentacion.id, presentacion.precio_venta);
       resultado.push({
         lote_id: lote.id,
         lote_codigo: lote.codigo_lote,
@@ -230,7 +244,9 @@ export function SelectorLote({
   );
   const completo = totalAsignado.comparar(totalPedido) === 0 && !hayExcesoEnLote;
   const hayPreciosDistintos = lotes.some(
-    (lote) => precioDeLote(lote, presentacion?.id ?? 0).aTexto() !== precioDeLote(lotes[0], presentacion?.id ?? 0).aTexto(),
+    (lote) =>
+      precioDeLote(lote, presentacion?.id ?? 0, presentacion?.precio_venta).aTexto() !==
+      precioDeLote(lotes[0], presentacion?.id ?? 0, presentacion?.precio_venta).aTexto(),
   );
 
   function confirmar() {
@@ -285,7 +301,11 @@ export function SelectorLote({
           </TableHead>
           <TableBody>
             {lotesOrdenados.map((lote) => {
-              const precio = precioDeLote(lote, presentacion?.id ?? 0);
+              const precio = precioDeLote(
+                lote,
+                presentacion?.id ?? 0,
+                presentacion?.precio_venta,
+              );
               const asignado = (cantidades[lote.id] ?? '').trim();
               const valor = Decimal.desde(parsearEntradaNumerica(asignado) || '0');
               const importe = valor.multiplica(precio);

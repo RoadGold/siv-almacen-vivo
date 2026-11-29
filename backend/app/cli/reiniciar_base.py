@@ -62,8 +62,7 @@ def main() -> int:
         _resumen(conexion)
     print()
     print("Base vacía. Para volver a llenarla:")
-    print("   python -m app.cli.datos_balanceados_cargar")
-    print("   python -m app.cli.cargar_inventario_tienda")
+    print("   python -m app.cli.cargar_catalogo_consolidado")
     return 0
 
 

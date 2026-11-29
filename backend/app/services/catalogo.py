@@ -219,6 +219,11 @@ def crear_producto(db: Session, datos: dict[str, Any]) -> Producto:
 
 def actualizar_producto(db: Session, producto_id: int, cambios: dict[str, Any]) -> Producto:
     producto = obtener_producto(db, producto_id)
+    if "codigo" in cambios and cambios["codigo"]:
+        codigo = str(cambios["codigo"]).strip()
+        if codigo.lower() != producto.codigo.lower():
+            _verificar_codigo_unico(db, codigo, producto.id)
+            producto.codigo = codigo
     if "nombre" in cambios and cambios["nombre"]:
         producto.nombre = cambios["nombre"].strip()
         producto.nombre_normalizado = normalizar(producto.nombre)

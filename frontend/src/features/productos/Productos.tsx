@@ -25,14 +25,14 @@ import { claves } from '@/shared/api/clavesConsulta';
 import { catalogoApi } from '@/shared/api/endpoints';
 import { Decimal } from '@/shared/format/decimal';
 import { errorDeLongitud, reglaDe } from '@/shared/contrato/reglas';
-import { formatearCantidad, formatearMoneda } from '@/shared/format/formato';
+import { formatearCantidad } from '@/shared/format/formato';
 import { useRetraso } from '@/shared/hooks/useRetraso';
 import { esSinPermisos, mensajeDeError } from '@/shared/hooks/errores';
 import { registrarOperacion } from '@/shared/estado/operaciones';
 import { useAutenticacion } from '@/shared/auth/ProveedorAutenticacion';
 import { FormularioProducto, type DatosProductoFormulario } from './FormularioProducto';
 import { ImportarCatalogo } from './ImportarCatalogo';
-import type { Producto } from '@/shared/types/api';
+import type { Presentacion, Producto } from '@/shared/types/api';
 
 /** Gestión de productos: catálogo paginado con búsqueda y alta/edición. */
 export function Productos() {
@@ -100,12 +100,14 @@ export function Productos() {
   const actualizar = useMutation({
     mutationFn: (datos: {
       id: number;
+      codigo: string;
       nombre: string;
       descripcion: string | null;
       stock_minimo_base: string;
       activo: boolean;
     }) =>
       catalogoApi.actualizarProducto(datos.id, {
+        codigo: datos.codigo,
         nombre: datos.nombre,
         descripcion: datos.descripcion,
         stock_minimo_base: datos.stock_minimo_base,
@@ -115,6 +117,58 @@ export function Productos() {
       setProductoEdicion(null);
       registrarOperacion(`Edición de producto ${producto.codigo}`);
       notificar(`Producto «${producto.nombre}» actualizado.`, 'exito');
+      cliente.invalidateQueries({ queryKey: ['catalogo'] });
+    },
+    onError: (error) => notificar(mensajeDeError(error), 'error'),
+  });
+
+  const actualizarPresentacion = useMutation({
+    mutationFn: (datos: {
+      id: number;
+      cambios: {
+        nombre?: string;
+        factor_base?: string;
+        precio_venta?: string;
+        costo_referencia?: string;
+        permite_fraccion?: boolean;
+        activo?: boolean;
+      };
+    }) => catalogoApi.actualizarPresentacion(datos.id, datos.cambios),
+    onSuccess: (presentacion) => {
+      registrarOperacion(`Edición de la presentación ${presentacion.nombre}`);
+      notificar(`Presentación «${presentacion.nombre}» actualizada.`, 'exito');
+      cliente.invalidateQueries({ queryKey: ['catalogo'] });
+    },
+    onError: (error) => notificar(mensajeDeError(error), 'error'),
+  });
+
+  const agregarPresentacion = useMutation({
+    mutationFn: (datos: {
+      productoId: number;
+      cuerpo: {
+        nombre: string;
+        factor_base: string;
+        precio_venta: string;
+        costo_referencia: string;
+        es_compra: boolean;
+        es_venta: boolean;
+        permite_fraccion: boolean;
+      };
+    }) => catalogoApi.agregarPresentacion(datos.productoId, datos.cuerpo),
+    onSuccess: (presentacion) => {
+      registrarOperacion(`Alta de la presentación ${presentacion.nombre}`);
+      notificar(`Presentación «${presentacion.nombre}» añadida.`, 'exito');
+      cliente.invalidateQueries({ queryKey: ['catalogo'] });
+    },
+    onError: (error) => notificar(mensajeDeError(error), 'error'),
+  });
+
+  const desactivarPresentacion = useMutation({
+    mutationFn: (datos: { id: number; nombre: string }) =>
+      catalogoApi.desactivarPresentacion(datos.id).then(() => datos),
+    onSuccess: (datos) => {
+      registrarOperacion(`Desactivación de la presentación ${datos.nombre}`);
+      notificar(`Presentación «${datos.nombre}» desactivada.`, 'exito');
       cliente.invalidateQueries({ queryKey: ['catalogo'] });
     },
     onError: (error) => notificar(mensajeDeError(error), 'error'),
@@ -194,40 +248,51 @@ export function Productos() {
               <TableHeader>Acciones</TableHeader>
             </TableHead>
             <TableBody>
-              {datos?.items.map((producto) => (
-                <TableRow key={producto.id}>
-                  <TableCell className="numero text-xs text-muted">{producto.codigo}</TableCell>
-                  <TableCell>
-                    <span className="whitespace-nowrap font-semibold text-ink">{producto.nombre}</span>
-                    {producto.categoria ? (
-                      <span className="ml-2 text-xs text-muted">{producto.categoria}</span>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="text-xs">{producto.unidad_base ?? '—'}</TableCell>
-                  <TableCell numerica className="text-xs">
-                    {formatearCantidad(producto.stock_minimo_base)}
-                  </TableCell>
-                  <TableCell numerica className="text-xs">
-                    {producto.presentaciones.filter((item) => item.activo).length}
-                  </TableCell>
-                  <TableCell>
-                    <Badge tono={producto.activo ? 'marca' : 'neutro'}>
-                      {producto.activo ? 'Activo' : 'Inactivo'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    {puede('catalogo.gestionar') ? (
-                      <Button
-                        variante="secundario"
-                        tamano="sm"
-                        onClick={() => setProductoEdicion(producto)}
-                      >
-                        Editar
-                      </Button>
-                    ) : null}
-                  </TableCell>
-                </TableRow>
-              ))}
+              {datos?.items.map((producto) => {
+                const presentacionesActivas = producto.presentaciones.filter(
+                  (item) => item.activo,
+                ).length;
+                return (
+                  <TableRow key={producto.id}>
+                    <TableCell className="numero text-xs text-muted">{producto.codigo}</TableCell>
+                    <TableCell>
+                      <span className="whitespace-nowrap font-semibold text-ink">
+                        {producto.nombre}
+                      </span>
+                      {producto.categoria ? (
+                        <span className="ml-2 text-xs text-muted">{producto.categoria}</span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="text-xs">{producto.unidad_base ?? '—'}</TableCell>
+                    <TableCell numerica className="text-xs">
+                      {formatearCantidad(producto.stock_minimo_base)}
+                    </TableCell>
+                    <TableCell numerica className="text-xs">
+                      {presentacionesActivas > 0 ? (
+                        presentacionesActivas
+                      ) : (
+                        <Badge tono="aviso">Sin presentación</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge tono={producto.activo ? 'marca' : 'neutro'}>
+                        {producto.activo ? 'Activo' : 'Inactivo'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {puede('catalogo.gestionar') ? (
+                        <Button
+                          variante="secundario"
+                          tamano="sm"
+                          onClick={() => setProductoEdicion(producto)}
+                        >
+                          Editar
+                        </Button>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
             <TableFooter>
               <td className="px-3 py-2 text-xs text-muted" colSpan={6}>
@@ -299,11 +364,28 @@ export function Productos() {
             error={actualizar.isError ? actualizar.error : null}
             onCancelar={() => setProductoEdicion(null)}
             onEnviar={(datos) => actualizar.mutate({ id: productoEdicion.id, ...datos })}
+            onGuardarPresentacion={(datos) => actualizarPresentacion.mutate(datos)}
+            onAgregarPresentacion={(datos) => agregarPresentacion.mutate(datos)}
+            onDesactivarPresentacion={(datos) => desactivarPresentacion.mutate(datos)}
+            guardandoPresentacion={
+              actualizarPresentacion.isPending ||
+              agregarPresentacion.isPending ||
+              desactivarPresentacion.isPending
+            }
           />
         ) : null}
       </Modal>
     </div>
   );
+}
+
+interface DatosPresentacion {
+  nombre: string;
+  factor_base: string;
+  precio_venta: string;
+  costo_referencia: string;
+  permite_fraccion: boolean;
+  activo: boolean;
 }
 
 function FormularioEdicion({
@@ -312,10 +394,15 @@ function FormularioEdicion({
   onEnviar,
   guardando,
   error,
+  onGuardarPresentacion,
+  onAgregarPresentacion,
+  onDesactivarPresentacion,
+  guardandoPresentacion,
 }: {
   producto: Producto;
   onCancelar: () => void;
   onEnviar: (datos: {
+    codigo: string;
     nombre: string;
     descripcion: string | null;
     stock_minimo_base: string;
@@ -323,7 +410,18 @@ function FormularioEdicion({
   }) => void;
   guardando: boolean;
   error: unknown;
+  onGuardarPresentacion: (datos: {
+    id: number;
+    cambios: Partial<DatosPresentacion>;
+  }) => void;
+  onAgregarPresentacion: (datos: {
+    productoId: number;
+    cuerpo: DatosPresentacion & { es_compra: boolean; es_venta: boolean };
+  }) => void;
+  onDesactivarPresentacion: (datos: { id: number; nombre: string }) => void;
+  guardandoPresentacion: boolean;
 }) {
+  const [codigo, setCodigo] = useState(producto.codigo);
   const [nombre, setNombre] = useState(producto.nombre);
   const [descripcion, setDescripcion] = useState(producto.descripcion ?? '');
   const [stockMinimo, setStockMinimo] = useState(producto.stock_minimo_base);
@@ -331,6 +429,11 @@ function FormularioEdicion({
 
   // Las mismas reglas que aplica el backend (ver `ProductoUpdate`).
   const errores: string[] = [];
+  if (!codigo.trim()) errores.push('El código es obligatorio.');
+  else {
+    const error = errorDeLongitud(codigo, reglaDe('productos_edicion', 'codigo'), 'El código');
+    if (error) errores.push(error);
+  }
   if (!nombre.trim()) errores.push('El nombre es obligatorio.');
   else {
     const error = errorDeLongitud(nombre, reglaDe('productos_edicion', 'nombre'), 'El nombre');
@@ -358,6 +461,23 @@ function FormularioEdicion({
           </ul>
         </Notice>
       ) : null}
+
+      <Field
+        htmlFor="edicion-codigo"
+        etiqueta="Código"
+        ejemplo="VMP-POLLOS-CRECIMIENTO-X-40-KG"
+        ayuda="Debe relacionarse con el nombre del producto."
+        obligatorio
+        error={!codigo.trim() ? 'El código es obligatorio.' : undefined}
+      >
+        <Input
+          id="edicion-codigo"
+          className="numero"
+          invalido={!codigo.trim()}
+          value={codigo}
+          onChange={(e) => setCodigo(e.target.value)}
+        />
+      </Field>
 
       <Field
         htmlFor="edicion-nombre"
@@ -415,25 +535,44 @@ function FormularioEdicion({
       </label>
 
       <section>
-        <h3 className="etiqueta mb-1">Presentaciones actuales</h3>
+        <h3 className="etiqueta mb-1">Presentaciones de venta</h3>
+        <p className="mb-2 text-xs text-muted">
+          El empaque por el que se vende el producto, su equivalencia y su precio.
+          Los cambios no alteran las operaciones ya confirmadas.
+        </p>
         {producto.presentaciones.length === 0 ? (
-          <p className="text-sm text-muted">Este producto no tiene presentaciones registradas.</p>
+          <p className="text-sm text-muted">
+            Este producto no tiene presentaciones registradas: sin empaque no se puede vender.
+          </p>
         ) : (
-          <ul className="divide-y divide-linea text-sm">
+          <ul className="flex flex-col gap-3">
             {producto.presentaciones.map((item) => (
-              <li key={item.id} className="flex items-center justify-between py-1.5">
-                <span className="text-ink">
-                  {item.nombre}
-                  <span className="ml-2 text-xs text-muted">
-                    1 = {formatearCantidad(item.factor_base)}{' '}
-                    {(producto.unidad_base ?? 'und').toLowerCase()}
-                  </span>
-                </span>
-                <span className="numero text-ink">{formatearMoneda(item.precio_venta)}</span>
+              <li key={item.id}>
+                <EditorPresentacion
+                  presentacion={item}
+                  unidadBase={producto.unidad_base ?? 'und'}
+                  guardando={guardandoPresentacion}
+                  onGuardar={(cambios) =>
+                    onGuardarPresentacion({ id: item.id, cambios })
+                  }
+                  onDesactivar={() =>
+                    onDesactivarPresentacion({ id: item.id, nombre: item.nombre })
+                  }
+                />
               </li>
             ))}
           </ul>
         )}
+
+        <div className="mt-4 border-t border-linea pt-3">
+          <h4 className="etiqueta mb-2">Añadir una presentación</h4>
+          <FormularioNuevaPresentacion
+            productoId={producto.id}
+            unidadBase={producto.unidad_base ?? 'und'}
+            guardando={guardandoPresentacion}
+            onAgregar={(cuerpo) => onAgregarPresentacion({ productoId: producto.id, cuerpo })}
+          />
+        </div>
       </section>
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-linea pt-3">
@@ -447,6 +586,7 @@ function FormularioEdicion({
           disabled={errores.length > 0}
           onClick={() =>
             onEnviar({
+              codigo: codigo.trim(),
               nombre: nombre.trim(),
               descripcion: descripcion.trim() || null,
               stock_minimo_base: (Decimal.intentarDesde(stockMinimo)?.aTexto() ?? '0'),
@@ -455,6 +595,290 @@ function FormularioEdicion({
           }
         >
           Guardar cambios
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Campos de una presentación de venta, con su botón de guardar. */
+function EditorPresentacion({
+  presentacion,
+  unidadBase,
+  guardando,
+  onGuardar,
+  onDesactivar,
+}: {
+  presentacion: Presentacion;
+  unidadBase: string;
+  guardando: boolean;
+  onGuardar: (cambios: Partial<DatosPresentacion>) => void;
+  onDesactivar: () => void;
+}) {
+  const [nombre, setNombre] = useState(presentacion.nombre);
+  const [factor, setFactor] = useState(presentacion.factor_base);
+  const [precio, setPrecio] = useState(presentacion.precio_venta);
+  const [costo, setCosto] = useState(presentacion.costo_referencia ?? '0');
+  const [fraccion, setFraccion] = useState(presentacion.permite_fraccion);
+  const [activo, setActivo] = useState(presentacion.activo);
+
+  const factorNumero = Decimal.intentarDesde(factor);
+  const factorValido = factorNumero !== null && factorNumero.comparar(0) > 0;
+  const precioNumero = Decimal.intentarDesde(precio);
+  const costoNumero = Decimal.intentarDesde(costo);
+  const preciosValidos =
+    precioNumero !== null &&
+    precioNumero.comparar(0) >= 0 &&
+    costoNumero !== null &&
+    costoNumero.comparar(0) >= 0;
+  const nombreValido = nombre.trim().length > 0;
+
+  return (
+    <div
+      className={[
+        'rounded-[8px] border px-3 py-3',
+        presentacion.activo ? 'border-linea bg-surface' : 'border-linea bg-surface-tenue',
+      ].join(' ')}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field
+          htmlFor={`presentacion-nombre-${presentacion.id}`}
+          etiqueta="Presentación de venta"
+          ejemplo="saco 40 kg"
+          error={!nombreValido ? 'El nombre es obligatorio.' : undefined}
+        >
+          <Input
+            id={`presentacion-nombre-${presentacion.id}`}
+            invalido={!nombreValido}
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+          />
+        </Field>
+        <Field
+          htmlFor={`presentacion-factor-${presentacion.id}`}
+          etiqueta="Equivalencia"
+          ejemplo="1"
+          ayuda={`Cuántas ${unidadBase.toLowerCase()} tiene una presentación.`}
+          error={!factorValido ? 'La equivalencia debe ser mayor que cero.' : undefined}
+        >
+          <Input
+            id={`presentacion-factor-${presentacion.id}`}
+            className="numero"
+            inputMode="decimal"
+            invalido={!factorValido}
+            value={factor}
+            onChange={(e) => setFactor(e.target.value)}
+          />
+        </Field>
+        <Field
+          htmlFor={`presentacion-precio-${presentacion.id}`}
+          etiqueta="Precio de venta"
+          ejemplo="150.00"
+          error={
+            precioNumero === null || precioNumero.comparar(0) < 0
+              ? 'El precio debe ser un número no negativo.'
+              : undefined
+          }
+        >
+          <Input
+            id={`presentacion-precio-${presentacion.id}`}
+            className="numero"
+            inputMode="decimal"
+            invalido={precioNumero === null || precioNumero.comparar(0) < 0}
+            value={precio}
+            onChange={(e) => setPrecio(e.target.value)}
+          />
+        </Field>
+        <Field
+          htmlFor={`presentacion-costo-${presentacion.id}`}
+          etiqueta="Costo de referencia"
+          ejemplo="120.00"
+          ayuda="Costo aproximado de compra."
+          error={
+            costoNumero === null || costoNumero.comparar(0) < 0
+              ? 'El costo debe ser un número no negativo.'
+              : undefined
+          }
+        >
+          <Input
+            id={`presentacion-costo-${presentacion.id}`}
+            className="numero"
+            inputMode="decimal"
+            invalido={costoNumero === null || costoNumero.comparar(0) < 0}
+            value={costo}
+            onChange={(e) => setCosto(e.target.value)}
+          />
+        </Field>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-4">
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={fraccion}
+            onChange={(e) => setFraccion(e.target.checked)}
+          />
+          Admite media unidad (½ saco)
+        </label>
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={activo}
+            onChange={(e) => setActivo(e.target.checked)}
+          />
+          Disponible para la venta
+        </label>
+      </div>
+
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        {presentacion.activo ? (
+          <Button variante="secundario" tamano="sm" onClick={onDesactivar} disabled={guardando}>
+            Desactivar
+          </Button>
+        ) : null}
+        <Button
+          variante="primario"
+          tamano="sm"
+          disabled={guardando || !nombreValido || !factorValido || !preciosValidos}
+          onClick={() =>
+            onGuardar({
+              nombre: nombre.trim(),
+              factor_base: (factorNumero?.aTexto() ?? '1'),
+              precio_venta: (precioNumero?.aTexto() ?? '0'),
+              costo_referencia: (costoNumero?.aTexto() ?? '0'),
+              permite_fraccion: fraccion,
+              activo,
+            })
+          }
+        >
+          Guardar presentación
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Alta de una presentación nueva para un producto. */
+function FormularioNuevaPresentacion({
+  productoId,
+  unidadBase,
+  guardando,
+  onAgregar,
+}: {
+  productoId: number;
+  unidadBase: string;
+  guardando: boolean;
+  onAgregar: (cuerpo: DatosPresentacion & { es_compra: boolean; es_venta: boolean }) => void;
+}) {
+  const [nombre, setNombre] = useState('');
+  const [factor, setFactor] = useState('1');
+  const [precio, setPrecio] = useState('0');
+  const [costo, setCosto] = useState('0');
+  const [fraccion, setFraccion] = useState(false);
+
+  const factorNumero = Decimal.intentarDesde(factor);
+  const factorValido = factorNumero !== null && factorNumero.comparar(0) > 0;
+  const precioNumero = Decimal.intentarDesde(precio);
+  const costoNumero = Decimal.intentarDesde(costo);
+  const preciosValidos =
+    precioNumero !== null &&
+    precioNumero.comparar(0) >= 0 &&
+    costoNumero !== null &&
+    costoNumero.comparar(0) >= 0;
+  const nombreValido = nombre.trim().length > 0;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field
+          htmlFor={`nueva-presentacion-nombre-${productoId}`}
+          etiqueta="Presentación"
+          ejemplo="saco 20 kg"
+          error={!nombreValido ? 'El nombre es obligatorio.' : undefined}
+        >
+          <Input
+            id={`nueva-presentacion-nombre-${productoId}`}
+            invalido={!nombreValido}
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+          />
+        </Field>
+        <Field
+          htmlFor={`nueva-presentacion-factor-${productoId}`}
+          etiqueta="Equivalencia"
+          ejemplo="1"
+          ayuda={`Cuántas ${unidadBase.toLowerCase()} tiene una presentación.`}
+          error={!factorValido ? 'La equivalencia debe ser mayor que cero.' : undefined}
+        >
+          <Input
+            id={`nueva-presentacion-factor-${productoId}`}
+            className="numero"
+            inputMode="decimal"
+            invalido={!factorValido}
+            value={factor}
+            onChange={(e) => setFactor(e.target.value)}
+          />
+        </Field>
+        <Field
+          htmlFor={`nueva-presentacion-precio-${productoId}`}
+          etiqueta="Precio de venta"
+          ejemplo="150.00"
+        >
+          <Input
+            id={`nueva-presentacion-precio-${productoId}`}
+            className="numero"
+            inputMode="decimal"
+            value={precio}
+            onChange={(e) => setPrecio(e.target.value)}
+          />
+        </Field>
+        <Field
+          htmlFor={`nueva-presentacion-costo-${productoId}`}
+          etiqueta="Costo de referencia"
+          ejemplo="120.00"
+        >
+          <Input
+            id={`nueva-presentacion-costo-${productoId}`}
+            className="numero"
+            inputMode="decimal"
+            value={costo}
+            onChange={(e) => setCosto(e.target.value)}
+          />
+        </Field>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={fraccion}
+            onChange={(e) => setFraccion(e.target.checked)}
+          />
+          Admite media unidad (½ saco)
+        </label>
+        <Button
+          variante="secundario"
+          tamano="sm"
+          disabled={guardando || !nombreValido || !factorValido || !preciosValidos}
+          onClick={() => {
+            onAgregar({
+              nombre: nombre.trim(),
+              factor_base: factorNumero?.aTexto() ?? '1',
+              precio_venta: precioNumero?.aTexto() ?? '0',
+              costo_referencia: costoNumero?.aTexto() ?? '0',
+              permite_fraccion: fraccion,
+              activo: true,
+              es_compra: true,
+              es_venta: true,
+            });
+            setNombre('');
+            setFactor('1');
+            setPrecio('0');
+            setCosto('0');
+            setFraccion(false);
+          }}
+        >
+          Añadir presentación
         </Button>
       </div>
     </div>

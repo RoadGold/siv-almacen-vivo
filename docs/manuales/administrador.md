@@ -174,9 +174,8 @@ cd backend
 .\.venv\Scripts\python.exe -m app.cli.reiniciar_base --simular
 .\.venv\Scripts\python.exe -m app.cli.reiniciar_base
 
-# Volver a llenarla
-.\.venv\Scripts\python.exe -m app.cli.datos_balanceados_cargar
-.\.venv\Scripts\python.exe -m app.cli.cargar_inventario_tienda
+# Volver a llenarla con el catálogo consolidado
+.\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado
 ```
 
 Las secuencias se reinician: la primera venta será la `V-000001` y el primer ingreso el `A-000001`.

@@ -130,16 +130,16 @@ class TestLimpieza:
 
     def test_el_catalogo_y_sus_vinculos_se_conservan(self, db, unidades, almacen):
         """La limpieza de la operación no toca el catálogo ni sus vínculos."""
-        from app.cli.datos_balanceados_cargar import cargar
+        from app.cli.cargar_catalogo_consolidado import cargar
 
         cargar(db)
         antes = _conteo(db, "productos_proveedores")
-        assert antes == 143
+        assert antes == 150
 
         limpiar(db.connection())
 
         assert _conteo(db, "productos_proveedores") == antes
-        assert _conteo(db, "productos") == 143
+        assert _conteo(db, "productos") == 150
 
     def test_reinicia_las_secuencias(self, db, unidades, almacen, base_con_datos):
         """La primera venta vuelve a ser la V-000001."""
@@ -187,10 +187,10 @@ class TestReinicio:
 
     def test_el_catalogo_se_puede_volver_a_cargar(self, db, unidades, almacen):
         """Tras el reinicio, el catálogo se carga otra vez sin problemas."""
-        from app.cli.datos_balanceados_cargar import cargar
+        from app.cli.cargar_catalogo_consolidado import cargar
 
         reiniciar(db.connection())
         cargar(db)
 
-        assert db.execute(text("SELECT COUNT(*) FROM productos")).scalar_one() == 143
-        assert db.execute(text("SELECT COUNT(*) FROM proveedores")).scalar_one() == 2
+        assert db.execute(text("SELECT COUNT(*) FROM productos")).scalar_one() == 150
+        assert db.execute(text("SELECT COUNT(*) FROM proveedores")).scalar_one() == 15

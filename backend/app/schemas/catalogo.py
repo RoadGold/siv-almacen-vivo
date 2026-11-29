@@ -120,6 +120,7 @@ class ProductoIn(BaseModel):
 
 
 class ProductoUpdate(BaseModel):
+    codigo: str | None = Field(default=None, min_length=1, max_length=40)
     nombre: str | None = Field(default=None, min_length=1, max_length=200)
     descripcion: str | None = None
     categoria_id: int | None = None

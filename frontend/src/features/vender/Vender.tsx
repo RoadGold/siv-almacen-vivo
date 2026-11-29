@@ -242,7 +242,7 @@ export function Vender() {
 
     const lote = lotes[0] ?? null;
     const precio = lote
-      ? precioDeLote(lote, presentacion.id)
+      ? precioDeLote(lote, presentacion.id, presentacion.precio_venta)
       : Decimal.desde(presentacion.precio_venta);
     const total = precio.multiplica(cantidadDecimal).redondear(2);
     agregarLinea({
@@ -268,7 +268,10 @@ export function Vender() {
     const peticion = peticionLote;
     if (!peticion) return;
     const precioPorLote = new Map(
-      peticion.lotes.map((lote) => [lote.id, precioDeLote(lote, peticion.presentacion.id)]),
+      peticion.lotes.map((lote) => [
+        lote.id,
+        precioDeLote(lote, peticion.presentacion.id, peticion.presentacion.precio_venta),
+      ]),
     );
     for (const asignacion of asignaciones) {
       const precio = precioPorLote.get(asignacion.lote_id) ?? Decimal.cero();

@@ -53,6 +53,19 @@ describe('precio de un lote', () => {
     l.precios = [];
     expect(precioDeLote(l, 9).aTexto()).toBe('12.00');
   });
+
+  it('un lote sin precio propio no tapa el precio del catalogo', () => {
+    // El stock inicial se cuenta antes de conocer los precios de venta.
+    const l = lote(1, 'L001', '10', '0');
+    l.precios = [];
+    expect(precioDeLote(l, 1, '150.00').aTexto()).toBe('150.00');
+  });
+
+  it('sin precio de catalogo se queda con el del lote', () => {
+    const l = lote(1, 'L001', '10', '0');
+    l.precios = [];
+    expect(precioDeLote(l, 1).aTexto()).toBe('0');
+  });
 });
 
 describe('reparto sugerido (PEPS)', () => {

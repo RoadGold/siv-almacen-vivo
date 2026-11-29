@@ -90,6 +90,11 @@ def _precio_de_lista(
     Si la línea indica un lote, el precio de lista es **el del lote** (cada
     temporada tiene su precio). Si no, es el de la presentación (comportamiento
     histórico).
+
+    Un lote **sin precio propio** (0) no tapa el precio del catálogo: se usa el
+    de la presentación. Así, el precio que se carga en «Gestionar productos»
+    sirve para todo el stock inicial, que se cuenta antes de conocer los
+    precios de venta.
     """
     lote_id = linea.get("lote_id")
     if lote_id:
@@ -102,7 +107,7 @@ def _precio_de_lista(
                 detalle={"lote_id": lote_id},
             )
         precio = servicio_lotes.precio_del_lote(db, lote.id, presentacion.id)
-        if precio is None:
+        if precio is None or precio == 0:
             precio = dec(presentacion.precio_venta)
         return precio, {
             "id": lote.id,

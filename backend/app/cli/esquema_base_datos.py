@@ -413,9 +413,8 @@ def generar_texto() -> str:
     lineas.append(".\\.venv\\Scripts\\python.exe -m app.cli.reiniciar_base --simular")
     lineas.append(".\\.venv\\Scripts\\python.exe -m app.cli.reiniciar_base")
     lineas.append("")
-    lineas.append("# Volver a llenarla")
-    lineas.append(".\\.venv\\Scripts\\python.exe -m app.cli.datos_balanceados_cargar")
-    lineas.append(".\\.venv\\Scripts\\python.exe -m app.cli.cargar_inventario_tienda")
+    lineas.append("# Volver a llenarla con el catálogo consolidado")
+    lineas.append(".\\.venv\\Scripts\\python.exe -m app.cli.cargar_catalogo_consolidado")
     lineas.append("```")
     lineas.append("")
 

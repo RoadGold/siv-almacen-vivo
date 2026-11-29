@@ -1,9 +1,9 @@
 """Comprobación de la regla «1/2 saco» sobre la base de trabajo (solo lectura).
 
 Verifica que:
-- un producto con «1/2 saco = si» acepta vender 0,5 saco;
+- un producto con «1/2 saco = si» acepta vender 0,5 saco y descuenta 0,5;
 - un producto con «1/2 saco = no» rechaza la venta fraccionada;
-- dos medios sacos consumen exactamente un saco del lote.
+- el stock del lote baja exactamente lo vendido.
 
 Uso:  python -m app.cli.verificar_medio_saco
 """
@@ -21,12 +21,19 @@ from app.domain.unidades import ErrorNegocio
 from app.services import ventas as servicio_ventas
 
 
-def _producto(db, codigo: str) -> tuple[Producto, object]:
-    producto = db.execute(
-        select(Producto).where(Producto.codigo == codigo)
-    ).scalar_one()
-    presentacion = producto.presentaciones[0]
-    return producto, presentacion
+def _productos(db):
+    """Un producto que admite medias y otro que no."""
+    con_fraccion = db.execute(
+        select(Producto).where(Producto.permite_fraccion.is_(True)).order_by(Producto.id)
+    ).scalars().first()
+    sin_fraccion = db.execute(
+        select(Producto).where(Producto.permite_fraccion.is_(False)).order_by(Producto.id)
+    ).scalars().first()
+    return con_fraccion, sin_fraccion
+
+
+def _presentacion(producto: Producto):
+    return next((p for p in producto.presentaciones if p.activo), None)
 
 
 def main() -> int:
@@ -35,12 +42,24 @@ def main() -> int:
         almacen = db.execute(
             select(Almacen).where(Almacen.activo.is_(True)).order_by(Almacen.id)
         ).scalars().first()
+        if almacen is None:
+            print("No hay un almacén activo configurado.")
+            return 1
 
-        # --- 1. Producto con «1/2 saco = si» (INV-001 AVES CRECIMIENTO) ------
-        producto, presentacion = _producto(db, "INV-001")
+        producto, producto_no = _productos(db)
+        if producto is None or producto_no is None:
+            print("El catálogo está vacío: cargue el catálogo consolidado primero.")
+            return 1
+
+        # --- 1. Producto con «1/2 saco = si» --------------------------------
+        presentacion = _presentacion(producto)
         print(f"[1] {producto.codigo} {producto.nombre}")
-        print(f"    permite_fraccion del producto: {producto.permite_fraccion}")
-        print(f"    permite_fraccion de la presentacion: {presentacion.permite_fraccion}")
+        print(f"    presentación: {presentacion.nombre if presentacion else '—'}")
+        print(f"    admite fracción (producto): {producto.permite_fraccion}")
+        print(
+            "    admite fracción (presentación): "
+            f"{presentacion.permite_fraccion if presentacion else '—'}"
+        )
         try:
             previa = servicio_ventas.previsualizar(
                 db,
@@ -56,16 +75,17 @@ def main() -> int:
                 },
             )
             linea = previa["lineas"][0]
-            print(f"    medio saco ACCEPTADO -> cantidad_base={linea['cantidad_base']}")
+            print(f"    medio saco ACEPTADO -> cantidad_base={linea['cantidad_base']}")
+            if Decimal(linea["cantidad_base"]) != Decimal("0.5"):
+                print("    ERROR: el medio saco no descontó 0,5 unidades")
+                return 1
         except ErrorNegocio as error:
-            print(f"    ERROR: no deberia rechazar el medio saco -> {error}")
+            print(f"    ERROR: no debería rechazar el medio saco -> {error}")
             return 1
 
-        # --- 2. Producto con «1/2 saco = no» (INV-003 AVES INICIO) -----------
-        producto_no, presentacion_no = _producto(db, "INV-003")
+        # --- 2. Producto con «1/2 saco = no» ---------------------------------
+        presentacion_no = _presentacion(producto_no)
         print(f"[2] {producto_no.codigo} {producto_no.nombre}")
-        print(f"    permite_fraccion del producto: {producto_no.permite_fraccion}")
-        print(f"    permite_fraccion de la presentacion: {presentacion_no.permite_fraccion}")
         try:
             servicio_ventas.previsualizar(
                 db,
@@ -80,12 +100,12 @@ def main() -> int:
                     ],
                 },
             )
-            print("    ERROR: deberia rechazar la venta fraccionada")
+            print("    ERROR: debería rechazar la venta fraccionada")
             return 1
         except ErrorNegocio as error:
-            print(f"    fraccion RECHAZADA correctamente -> {error}")
+            print(f"    fracción RECHAZADA correctamente -> {error}")
 
-        # --- 3. Saco entero aceptado en un producto «no» -------------------
+        # --- 3. Saco entero aceptado en un producto «no» ---------------------
         previa = servicio_ventas.previsualizar(
             db,
             {
@@ -103,16 +123,15 @@ def main() -> int:
             f"[3] saco entero ACEPTADO -> cantidad_base={previa['lineas'][0]['cantidad_base']}"
         )
 
-        # --- 4. El stock del lote, en sacos y medios sacos -------------------
+        # --- 4. El stock del lote, en unidades de la presentación ------------
         from app.services import lotes as servicio_lotes
 
-        for codigo in ("INV-001", "VMP-001", "7271"):
-            prod, _ = _producto(db, codigo)
-            for lote in servicio_lotes.listar_lotes(db, prod.id):
+        for producto_ in (producto, producto_no):
+            for lote in servicio_lotes.listar_lotes(db, producto_.id):
                 disponible = Decimal(lote["cantidad_disponible"])
                 factor = Decimal(lote["factor_base"])
                 print(
-                    f"[4] {lote['codigo_lote']}: {disponible} g = "
+                    f"[4] {lote['codigo_lote']}: {disponible} = "
                     f"{disponible / factor} x {lote['presentacion_nombre']}"
                 )
     finally:

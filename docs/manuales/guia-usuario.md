@@ -453,12 +453,39 @@ Mientras escribe, el sistema muestra la equivalencia en vivo («1 saco de 50 kg 
 > **Regla clave:** las presentaciones no multiplican el stock. Un producto con 3 cajas de 24 tiene
 > 72 unidades, no 3.
 
-### 7.4 Desactivar un producto
+### 7.4 Editar un producto, su presentación y su precio
+
+En el catálogo, pulse **Editar** en la fila del producto. Se abre una ficha con dos partes:
+
+**El producto** — código, nombre, descripción, stock mínimo y si está activo.
+
+- El **código** se puede cambiar. Conviene que esté **relacionado con el nombre** del producto
+  (por ejemplo `VMP-POLLOS-CRECIMIENTO-X-40-KG`), porque es lo que se ve al imprimir y al
+  leer una etiqueta. El sistema avisa si ese código ya lo usa otro producto.
+
+**Las presentaciones** — cada una con su **nombre** (la presentación de venta), su
+**equivalencia** (cuántas unidades base tiene), su **precio de venta** y su **costo de
+referencia**. Además:
+
+- **Admite media unidad (½ saco)**: si está marcado, el producto se puede vender a medias
+  (0,5 de la presentación).
+- **Disponible para la venta**: desmarcarlo retira la presentación sin borrarla.
+- Pulse **Guardar presentación** para guardar los cambios de esa presentación.
+- Pulse **Añadir presentación** para crear otra (por ejemplo, un saco de 20 kg además del
+  de 40 kg).
+
+> Un producto **sin presentación de venta no se puede vender**: en el punto de venta aparece
+> el aviso «Sin presentación de venta».
+>
+> Si el stock inicial se contó antes de conocer los precios, el precio que ponga aquí es el
+> que se cobra: los lotes que no tienen precio propio siguen el precio del catálogo.
+
+### 7.5 Desactivar un producto
 
 En lugar de borrar, **desactive** el producto: deja de ser seleccionable en ventas e ingresos,
 pero todo su historial se conserva intacto.
 
-### 7.5 Importar el catálogo desde Excel
+### 7.6 Importar el catálogo desde Excel
 
 Pulse **Importar desde Excel** en el catálogo. El proceso tiene tres pasos obligatorios:
 

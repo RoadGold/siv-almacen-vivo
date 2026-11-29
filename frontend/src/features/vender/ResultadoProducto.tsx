@@ -41,7 +41,9 @@ function construirLinea(
   cantidad: Decimal,
   lote: LoteResumen | null,
 ): Omit<LineaCarrito, 'id'> {
-  const precio = lote ? precioDeLote(lote, presentacion.id) : Decimal.desde(presentacion.precio_venta);
+  const precio = lote
+    ? precioDeLote(lote, presentacion.id, presentacion.precio_venta)
+    : Decimal.desde(presentacion.precio_venta);
   const total = precio.multiplica(cantidad).redondear(2);
   return {
     producto_id: resultado.producto_id,
@@ -151,6 +153,11 @@ export function FilaResultado({ resultado, onAgregar, onSeleccionarLote }: Propi
             etiqueta="Presentación de venta"
             ejemplo="botella"
             compacto
+            ayuda={
+              presentacionesVenta.length === 0
+                ? 'Este producto no tiene presentación de venta: hay que crearla en Gestionar productos.'
+                : undefined
+            }
           >
             <Select
               id={`presentacion-${resultado.producto_id}`}
@@ -221,7 +228,7 @@ export function FilaResultado({ resultado, onAgregar, onSeleccionarLote }: Propi
         <Button
           variante="secundario"
           onClick={() => void agregar()}
-          disabled={!cantidadValida || consultando}
+          disabled={!cantidadValida || consultando || !presentacion}
           cargando={consultando}
           textoCargando="Buscando lotes…"
         >
@@ -240,7 +247,12 @@ export function FilaResultado({ resultado, onAgregar, onSeleccionarLote }: Propi
               )})`
             : ''}
         </p>
-      ) : null}
+      ) : (
+        <p className="mt-2 text-xs text-warning">
+          Sin presentación de venta: no se puede añadir al carrito. Créala en «Gestionar
+          productos».
+        </p>
+      )}
     </article>
   );
 }

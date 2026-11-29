@@ -154,10 +154,9 @@ cd ..
 # 5. Usuario administrador
 .\backend\.venv\Scripts\python.exe scripts\instalar\instalar.py --usuario admin --password "mi-clave"
 
-# 6. Catálogo e inventario
+# 6. Catálogo consolidado (150 productos con su stock inicial)
 cd backend
-.\.venv\Scripts\python.exe -m app.cli.datos_balanceados_cargar
-.\.venv\Scripts\python.exe -m app.cli.cargar_inventario_tienda
+.\.venv\Scripts\python.exe -m app.cli.cargar_catalogo_consolidado
 cd ..
 ```
 
