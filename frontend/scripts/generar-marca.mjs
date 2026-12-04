@@ -19,11 +19,17 @@
  *   favicon.png                  32x32     icono del navegador
  *   apple-touch-icon.png         180x180   icono para iOS
  *
+ * Salidas (backend/app/assets/): los logotipos para el ticket de papel, ya en
+ * el comando ESC/POS «GS v 0» (mapa de bits) que entiende la impresora:
+ *
+ *   logo-sello.bin       sello circular, 28 mm (224 puntos)
+ *   logo-horizontal.bin  horizontal, 48 mm (384 puntos)
+ *
  * El script es idempotente: se puede volver a ejecutar cuando cambien los
  * originales sin tocar nada más.
  */
 
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -31,6 +37,8 @@ import sharp from 'sharp';
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ORIGENES = join(RAIZ, 'frontend', 'marca', 'originales');
 const DESTINO = join(RAIZ, 'frontend', 'public', 'marca');
+/** Logotipos en ESC/POS para el ticket de papel (los usa el backend). */
+const DESTINO_TICKET = join(RAIZ, 'backend', 'app', 'assets');
 
 /** Verde de marca medido en el original oscuro (esquina superior izquierda). */
 const VERDE = { r: 13, g: 89, b: 57 };
@@ -141,6 +149,80 @@ async function escribir(nombre, buffer) {
   return destino;
 }
 
+/**
+ * Tramado de Floyd-Steinberg sobre una imagen en gris.
+ *
+ * La impresora térmica es monocroma: sin tramado, el verde y el amarillo del
+ * sello se convertirían en manchas negras. El tramado conserva el dibujo.
+ *
+ * Devuelve 1 = negro (imprimir), 0 = blanco.
+ */
+function tramar(gris, ancho, alto) {
+  const trabajo = Float32Array.from(gris);
+  const salida = new Uint8Array(ancho * alto);
+
+  for (let y = 0; y < alto; y += 1) {
+    for (let x = 0; x < ancho; x += 1) {
+      const indice = y * ancho + x;
+      const valor = trabajo[indice];
+      const negro = valor < 128;
+      salida[indice] = negro ? 1 : 0;
+      const error = valor - (negro ? 0 : 255);
+
+      const repartir = (dx, dy, factor) => {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || nx >= ancho || ny < 0 || ny >= alto) return;
+        trabajo[ny * ancho + nx] += error * factor;
+      };
+      repartir(1, 0, 7 / 16);
+      repartir(-1, 1, 3 / 16);
+      repartir(0, 1, 5 / 16);
+      repartir(1, 1, 1 / 16);
+    }
+  }
+  return salida;
+}
+
+/**
+ * Convierte una imagen en un mapa de bits de 1 bit por punto.
+ *
+ * El archivo resultante lleva una cabecera propia (el ancho en puntos y el
+ * alto en líneas, en 2 bytes cada uno, little endian) y después el mapa de
+ * bits: `ceil(ancho / 8)` bytes por línea, cada byte con 8 puntos
+ * horizontales y el de la izquierda en el bit más alto; 1 = negro.
+ *
+ * El comando ESC/POS «GS v 0» lo monta el backend, que es quien sabe el ancho
+ * del papel y puede centrar la imagen.
+ */
+async function aBitmapCrudo(archivo, anchoPuntos) {
+  const { data, info } = await sharp(archivo)
+    .resize(anchoPuntos, anchoPuntos, { fit: 'inside', background: BLANCO })
+    // El sello es transparente: sobre el papel tiene que quedar blanco.
+    .flatten({ background: BLANCO })
+    .greyscale()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const pixeles = tramar(data, info.width, info.height);
+  const bytesPorLinea = Math.ceil(info.width / 8);
+
+  const cabecera = Buffer.alloc(4);
+  cabecera.writeUInt16LE(info.width, 0);
+  cabecera.writeUInt16LE(info.height, 2);
+
+  const datos = Buffer.alloc(bytesPorLinea * info.height);
+  for (let y = 0; y < info.height; y += 1) {
+    for (let x = 0; x < info.width; x += 1) {
+      if (!pixeles[y * info.width + x]) continue; // 0 = blanco, no se imprime
+      const byte = y * bytesPorLinea + (x >> 3);
+      datos[byte] |= 0x80 >> (x & 7);
+    }
+  }
+
+  return Buffer.concat([cabecera, datos]);
+}
+
 async function principal() {
   await mkdir(DESTINO, { recursive: true });
 
@@ -219,7 +301,20 @@ async function principal() {
     join(DESTINO, 'apple-touch-icon.png'),
   );
 
+  // --- Logotipos para el ticket de papel ----------------------------------
+  // El backend los monta en el comando ESC/POS «GS v 0» y los centra.
+  await mkdir(DESTINO_TICKET, { recursive: true });
+  await writeFile(
+    join(DESTINO_TICKET, 'logo-sello.bin'),
+    await aBitmapCrudo(join(ORIGENES, 'logo.png'), 224),
+  );
+  await writeFile(
+    join(DESTINO_TICKET, 'logo-horizontal.bin'),
+    await aBitmapCrudo(join(ORIGENES, 'modo_claro.png'), 384),
+  );
+
   console.log(`✔ Recursos de marca generados en ${DESTINO}`);
+  console.log(`✔ Logotipos del ticket generados en ${DESTINO_TICKET}`);
 }
 
 principal().catch((error) => {

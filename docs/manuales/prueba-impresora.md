@@ -18,6 +18,41 @@
 > La impresora **no** necesita internet ni estar en la misma subnet si el equipo tiene ruta
 > hacia ella; lo normal es que estén en la misma red.
 
+### La CBX POS-89E de referencia
+
+Los datos de la impresora que usa la tienda (sacados de su autoprueba) son:
+
+| Dato | Valor | Para qué lo usa el sistema |
+|---|---|---|
+| Modelo | CBX-POS89E | Se anota en la configuración (la impresora no lo informa). |
+| Dirección IP | `192.168.1.114` | `IMPRESORA_HOST` (modo red). |
+| Puerto de impresión | `9100` | `IMPRESORA_PUERTO` (modo red). |
+| Puerto HTTP | `80` | El panel web de la impresora (para cambiar su IP). |
+| Ancho de impresión | **72 mm** | El papel es de 80 mm: 72 mm imprimibles = **48 columnas**. |
+| Fuente | 12 × 24 puntos | Con la fuente A: 72 mm × 8 puntos/mm = 576 puntos ÷ 12 = **48 caracteres**. |
+| Corte automático | Sí | `IMPRESORA_CORTAR=true`. |
+| Código QR | Admite | `IMPRESORA_QR=true`. |
+| Tabla de caracteres | CP437 | El sistema la cambia a CP850 con `ESC t` (para que las tildes salgan bien). |
+| DHCP | Desactivado | La IP es fija: no hace falta reservarla en el router. |
+
+> Si cambia de impresora o de red, ajuste `IMPRESORA_HOST` y `IMPRESORA_PUERTO`; el resto
+> (48 columnas, corte y QR) depende del papel y del equipo.
+
+### Los drivers
+
+- **Modo red: no hace falta ningún driver.** El sistema habla ESC/POS crudo por el
+  socket TCP del puerto de impresión; Windows no interviene en la impresión. Solo hace
+  falta que la computadora llegue a la IP de la impresora.
+- **Modo USB: sí hace falta el driver de la CBX.** El paquete oficial es
+  `DRIVER_POS89E_CBX.rar` (contiene `SP-DRV2148Win.exe`, serie de 80 mm). Se instala
+  desde *Configuración → Bluetooth y dispositivos → Impresoras y escáneres → Agregar
+  una impresora → Agregar una impresora local o de red → Elijo la ubicación de mis
+  archivos → Have Disk* (se apunta al `.inf` del paquete).
+- Con el **cable de red directo al PC** (sin router): como la impresora tiene el DHCP
+  desactivado y siempre contesta en `192.168.1.114`, hay que poner una **IP estática en
+  la tarjeta Ethernet del PC** (por ejemplo `192.168.1.40`, máscara `255.255.255.0`, sin
+  puerta de enlace). Con eso el sistema la encuentra sin tocar nada más.
+
 ## 2. Obtener la dirección IP de la impresora
 
 1. Con la impresora apagada, enciéndala manteniendo pulsado el botón **FEED** (o **MENU**): sale
@@ -143,6 +178,61 @@ Después:
    tickets** (modelo, ancho y resolución): el equipo no las informa y el
    sistema las muestra junto al estado en vivo.
 4. Pulse **Imprimir ticket de prueba**: es la prueba definitiva (usa el mismo código que la caja).
+
+## 5 bis. Cómo es el ticket y qué se puede cambiar
+
+El ticket sale con el formato de una boleta comercial:
+
+```
+              [ LOGO ]                    <- el sello de Molinera Sequeiros
+            MOLINERA SEQUEIROS
+          INV. HICAMIDS E.I.R.L.
+            RUC: 20601234567
+   Jr. Ollanta 256, La Convencion - Cusco
+    Cel: 995 259 381 / 943 160 110
+================================================
+          TICKET INTERNO DE VENTA
+                V-000004
+================================================
+Fecha: 04/12/2026          Hora: 17:22:09
+Moneda: SOLES (S/)
+Cliente: CLIENTES VARIOS
+Cajero: Administrador
+================================================
+CANT UND DESCRIPCIÓN           P.UNIT    TOTAL
+------------------------------------------------
+   2 UND AFRECHO DE TRIGO X      88,00    176,00
+         40 KG (saco 40 kg)
+   1 UND MAIZ ENTERO X 40 KG     85,00     85,00
+================================================
+IMPORTE TOTAL:                S/ 261,00
+------------------------------------------------
+SON: DOSCIENTOS SESENTA Y UNO CON 00/100 SOLES
+------------------------------------------------
+Forma de Pago: Efectivo
+Recibido: S/ 310,00      Vuelto: S/ 49,00
+------------------------------------------------
+              [ QR ]
+================================================
+```
+
+Todo eso se cambia en **Administrar → Configuración** (sin tocar el `.env`):
+
+| Ajuste | Qué hace |
+|---|---|
+| Nombre del negocio / Razón social / RUC / Dirección / Teléfonos | El encabezado del ticket. |
+| **Título del comprobante** | Lo que sale en grande (por defecto «TICKET INTERNO DE VENTA»). |
+| **Logotipo del ticket** | `sello` (el circular), `horizontal` o `ninguno`. |
+| **Desglosar el IGV** | Añade «OP. GRAVADA» e «IGV (18 %)» antes del total. **Apagado por defecto**: el precio de venta ya incluye el IGV. |
+| **Porcentaje del IGV** | 18 por defecto. |
+| **Bloque de representación** | Imprime el bloque «Representación impresa de la Boleta de Venta Electrónica. Consulte en: www.sunat.gob.pe». **Apagado por defecto**: es una afirmación legal y el sistema **no** emite comprobantes electrónicos. |
+| Mostrar QR / Mostrar precio original | El QR lleva la venta; el precio original, el tachado cuando cambia. |
+| Mensaje del pie | Lo que se despide (admite varias líneas). |
+
+> El logotipo no se guarda como imagen dentro del sistema: se convierte en **mapa de bits**
+> (el único formato que entiende una impresora térmica) al generar los recursos de marca
+> (`npm run generar:marca`). Si cambia el diseño del sello, hay que volver a ejecutar ese
+> comando.
 
 ## 6. Probar la caja completa
 

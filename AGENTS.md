@@ -89,10 +89,20 @@ powershell -ExecutionPolicy Bypass -File scripts\iniciar\iniciar-windows.ps1 -De
   usa la interfaz, en `frontend/public/marca/`. Se regeneran con
   `npm run generar:marca` (script `frontend/scripts/generar-marca.mjs`, usa `sharp`).
   **Los WebP están versionados**: hay que subirlos al repo cuando cambian.
+- El **mismo script** deja los logotipos del ticket ya convertidos en mapa de bits
+  (`backend/app/assets/logo-*.bin`): una impresora térmica solo imprime 1 bit por punto
+  (comando ESC/POS `GS v 0`), así que el logo no se puede mandar como imagen. El backend
+  lo centra en el papel (`columnas × 12` puntos).
 - Cada recurso tiene su versión clara y oscura; el archivo se elige con
   `useTema()` (`frontend/src/shared/marca/recursos.ts`), que ya resuelve
   «Según el sistema». No construyas `<picture media="(prefers-color-scheme)">`:
   no respeta el tema elegido a mano.
+- El ticket impreso (`backend/app/services/tickets.py`) sigue la plantilla de una boleta:
+  logotipo, datos del negocio, tabla de items, totales, importe en letras
+  (`app/domain/importe_letras.py`), forma de pago y QR. **El IGV y el bloque de
+  representación de SUNAT están apagados por defecto** (el primero porque el precio ya lo
+  incluye; el segundo porque es una afirmación legal y el sistema no emite comprobantes
+  electrónicos).
 - La cabecera mide el hueco libre con un `ResizeObserver` y solo muestra el
   horizontal si cabe (`cabeHorizontal` en `recursos.ts`); si no, muestra el sello
   con el nombre. La altura de la fila es fija en los dos casos: no debe cambiar.

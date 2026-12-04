@@ -13,9 +13,12 @@ from app.domain.unidades import ErrorNegocio
 from app.services import configuracion as servicio_configuracion
 from app.services import tickets as servicio_tickets
 from app.services.impresora import (
+    PUNTOS_POR_CARACTER,
     ConfigImpresora,
     ConstructorTicket,
     ErrorImpresora,
+    bytes_logo,
+    comando_imagen,
     comprobar,
     consultar_estado,
     enviar,
@@ -69,27 +72,61 @@ def prueba(
     _: Usuario = Depends(requiere_permiso(Permiso.ADMIN_USUARIOS)),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Imprime un ticket de prueba."""
+    """Imprime un ticket de prueba.
+
+    Sale con el mismo formato que una venta (logotipo, datos del negocio,
+    tabla, totales, importe en letras y QR) y además los valores con los que
+    está configurada la impresora: si algo sale mal, el papel dice por qué.
+    """
     config = ConfigImpresora.desde_configuracion()
     if not config.activa:
         raise ErrorImpresora(
             "La impresora está desactivada. Actívela en la configuración del sistema."
         )
     datos = servicio_configuracion.obtener_todo(db)
+
     t = ConstructorTicket(config).reiniciar().tabla_caracteres()
-    t.centro("SIV · ALMACÉN VIVO").doble(False)
-    t.centro("TICKET DE PRUEBA")
-    t.centro(datos.get("negocio_nombre", "").upper())
+
+    logo = datos.get("ticket_logo") or "sello"
+    if logo in {"sello", "horizontal"}:
+        mapa = bytes_logo(logo)
+        if mapa:
+            t.imagen(comando_imagen(mapa, config.columnas * PUNTOS_POR_CARACTER))
+
+    t.doble_linea((datos.get("negocio_nombre") or "Molinera Sequeiros").upper())
+    if datos.get("negocio_razon_social"):
+        t.centro(datos["negocio_razon_social"].upper())
     if datos.get("negocio_ruc"):
-        t.centro(f"RUC {datos['negocio_ruc']}")
+        t.centro(f"RUC: {datos['negocio_ruc']}")
+    if datos.get("negocio_direccion"):
+        t.centro(datos["negocio_direccion"])
+    if datos.get("negocio_telefono"):
+        t.centro(f"Cel: {datos['negocio_telefono']}")
     t.separador()
+
+    t.doble_linea("TICKET DE PRUEBA")
     t.centro("Si puede leer esto,")
     t.centro("la impresora está bien configurada.")
     t.separador()
-    t.centro("Acentos: áéíóúñ ¿ ¡")
-    t.centro("Precios: S/ 1 234,56")
+
+    t.linea("Acentos: áéíóúñ ¿ ¡ Ñ")
+    t.linea("Precios: S/ 1 234,56")
+    t.separador()
+
+    # Con qué se está imprimiendo: si algo falla, el papel lo dice.
+    conexion = (
+        f"USB · {config.nombre}" if config.modo == "usb" else f"{config.host}:{config.puerto}"
+    )
+    t.pares("Conexión:", conexion)
+    t.pares("Columnas:", str(config.columnas))
+    t.pares("Tabla de caracteres:", str(config.pagina_codigo))
+    t.pares("Corte:", "Automático" if config.cortar else "Manual")
+    t.pares("Código QR:", "Sí" if config.qr else "No")
+    t.separador()
+
     t.codigo_qr("SIV-PRUEBA")
     t.avanzar(2).cortar()
+
     try:
         enviar(t.bytes(), config)
     except ErrorImpresora:

@@ -35,6 +35,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Iterable
 
 from app.core.config import settings
@@ -47,6 +48,17 @@ GS = b"\x1d"
 ALINEAR_IZQUIERDA = 0
 ALINEAR_CENTRO = 1
 ALINEAR_DERECHA = 2
+
+#: Puntos de un carácter con la fuente A (12 x 24). Con 48 columnas el papel
+#: imprimible es de 48 x 12 = 576 puntos = 72 mm, que es lo que dice la
+#: CBX-POS89E («PrintWidth 72 mm»).
+PUNTOS_POR_CARACTER = 12
+
+#: Logotipos para el ticket, en mapa de bits de 1 bit por punto. Los genera
+#: `frontend/scripts/generar-marca.mjs`.
+CARPETA_ASSETS = Path(__file__).resolve().parents[1] / "assets"
+
+_logos: dict[str, bytes] = {}
 
 
 @dataclass(frozen=True)
@@ -85,6 +97,78 @@ class ErrorImpresora(ErrorNegocio):
 
     codigo = "error_impresora"
     http_status = 503
+
+
+# --- Logotipos del ticket ----------------------------------------------------
+def bytes_logo(nombre: str) -> bytes:
+    """El mapa de bits del logo pedido (vacío si no existe).
+
+    El archivo trae una cabecera propia: 2 bytes con el ancho en puntos y 2 con
+    el alto en líneas (little endian), y después el mapa de bits.
+    """
+    if not nombre:
+        return b""
+    if nombre not in _logos:
+        archivo = CARPETA_ASSETS / f"logo-{nombre}.bin"
+        try:
+            _logos[nombre] = archivo.read_bytes() if archivo.exists() else b""
+        except OSError:  # pragma: no cover - depende del equipo
+            _logos[nombre] = b""
+    return _logos[nombre]
+
+
+def comando_imagen(datos: bytes, ancho_puntos: int) -> bytes:
+    """Monta el comando ESC/POS «GS v 0» con la imagen centrada en el papel.
+
+    El comando es::
+
+        GS v 0 m xL xH yL yH [datos]
+
+    con `m` = 0 (densidad normal), `xL`/`xH` = bytes por línea e `yL`/`yH` =
+    número de líneas. Cada byte empaqueta 8 puntos horizontales, el de la
+    izquierda en el bit más alto; 1 = negro.
+    """
+    if len(datos) < 4:
+        return b""
+
+    ancho = int.from_bytes(datos[0:2], "little")
+    alto = int.from_bytes(datos[2:4], "little")
+    if ancho <= 0 or alto <= 0:
+        return b""
+
+    cuerpo = datos[4:]
+    bytes_por_linea = (ancho + 7) // 8
+    if len(cuerpo) < bytes_por_linea * alto:
+        return b""
+
+    # Se desplaza la imagen a la derecha para que quede centrada.
+    desplazamiento = max(0, (ancho_puntos - ancho) // 2)
+    bytes_desplazados = bytes_por_linea + (desplazamiento + 7) // 8
+    salto_bytes, salto_bits = divmod(desplazamiento, 8)
+
+    lineas = bytearray()
+    for indice in range(alto):
+        origen = cuerpo[indice * bytes_por_linea : (indice + 1) * bytes_por_linea]
+        destino = bytearray(bytes_desplazados)
+        for posicion, byte in enumerate(origen):
+            destino[salto_bytes + posicion] |= (byte << salto_bits) & 0xFF
+            if salto_bits:
+                destino[salto_bytes + posicion + 1] |= byte >> (8 - salto_bits)
+        lineas.extend(destino)
+
+    cabecera = bytes(
+        [
+            0x1D,
+            0x76,
+            0x30,
+            0x00,  # GS v 0, modo normal
+            bytes_desplazados & 0xFF,
+            (bytes_desplazados >> 8) & 0xFF,
+            alto & 0xFF,
+            (alto >> 8) & 0xFF,
+        ]
+    )
+    return cabecera + bytes(lineas)
 
 
 # --- Construcción del ticket ------------------------------------------------
@@ -135,6 +219,17 @@ class ConstructorTicket:
 
     def avanzar(self, lineas: int = 1) -> "ConstructorTicket":
         self._buffer.extend(ESC + b"d" + bytes([max(0, min(255, lineas))]))
+        return self
+
+    def imagen(self, datos: bytes) -> "ConstructorTicket":
+        """Imagen de mapa de bits (GS v 0).
+
+        Los bytes vienen ya convertidos (1 bit por punto, con la cabecera del
+        comando) desde `backend/app/assets/`: una impresora térmica solo sabe
+        imprimir mapas de bits.
+        """
+        if datos:
+            self._buffer.extend(datos)
         return self
 
     def cortar(self) -> "ConstructorTicket":

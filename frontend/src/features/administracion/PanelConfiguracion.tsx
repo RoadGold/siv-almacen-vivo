@@ -30,10 +30,14 @@ import { registrarOperacion } from '@/shared/estado/operaciones';
  * muestra en las listas desplegables (un `Select` no admite placeholder).
  */
 const CAMPOS: Record<string, { etiqueta: string; ejemplo?: string; pista?: string }> = {
-  negocio_nombre: { etiqueta: 'Nombre del negocio', ejemplo: 'Molinera Sequeiros S.A.C.' },
-  negocio_ruc: { etiqueta: 'RUC', ejemplo: '20512345678' },
-  negocio_direccion: { etiqueta: 'Dirección', ejemplo: 'Av. Los Frutales 1200, Lima' },
-  negocio_telefono: { etiqueta: 'Teléfono', ejemplo: '01 555 0123' },
+  negocio_nombre: { etiqueta: 'Nombre del negocio', ejemplo: 'Molinera Sequeiros' },
+  negocio_razon_social: { etiqueta: 'Razón social', ejemplo: 'INV. HICAMIDS E.I.R.L.' },
+  negocio_ruc: { etiqueta: 'RUC', ejemplo: '20601234567' },
+  negocio_direccion: {
+    etiqueta: 'Dirección',
+    ejemplo: 'Jr. Ollanta 256, La Convención - Cusco',
+  },
+  negocio_telefono: { etiqueta: 'Teléfonos', ejemplo: '995 259 381 / 943 160 110' },
   ticket_pie: { etiqueta: 'Mensaje del pie', ejemplo: '¡Gracias por su compra!' },
   ticket_ancho: {
     etiqueta: 'Ancho del ticket',
@@ -47,6 +51,21 @@ const CAMPOS: Record<string, { etiqueta: string; ejemplo?: string; pista?: strin
     etiqueta: 'Mostrar QR',
     pista: 'Ejemplo: Sí, para imprimir el código QR de la venta.',
   },
+  ticket_titulo_documento: {
+    etiqueta: 'Título del comprobante',
+    ejemplo: 'TICKET INTERNO DE VENTA',
+    pista: 'Ejemplo: TICKET INTERNO DE VENTA. Es lo que sale en grande.',
+  },
+  ticket_logo: {
+    etiqueta: 'Logotipo del ticket',
+    pista: 'Ejemplo: sello (el circular).',
+  },
+  ticket_representacion_impresa: {
+    etiqueta: 'Bloque de representación',
+    pista:
+      'Ejemplo: No. Solo si de verdad emiten comprobantes electrónicos: es una ' +
+      'afirmación legal.',
+  },
   venta_descuento_maximo_porcentaje: {
     etiqueta: 'Límite de descuento (%)',
     ejemplo: '20',
@@ -55,10 +74,18 @@ const CAMPOS: Record<string, { etiqueta: string; ejemplo?: string; pista?: strin
     etiqueta: 'Límite de descuento (S/)',
     ejemplo: '50',
   },
+  venta_incluye_igv: {
+    etiqueta: 'Desglosar el IGV',
+    pista: 'Ejemplo: No. El precio de venta ya incluye el IGV.',
+  },
+  venta_igv_porcentaje: {
+    etiqueta: 'Porcentaje del IGV',
+    ejemplo: '18',
+  },
   impresora_modelo: {
     etiqueta: 'Modelo de la impresora',
-    ejemplo: 'CBX-POS88E',
-    pista: 'Ejemplo: CBX-POS88E. La impresora no informa de su modelo: se anota aquí.',
+    ejemplo: 'CBX POS-89E',
+    pista: 'Ejemplo: CBX POS-89E. La impresora no informa de su modelo: se anota aquí.',
   },
   impresora_ancho_mm: {
     etiqueta: 'Ancho del papel de la impresora',
@@ -120,18 +147,41 @@ export function PanelConfiguracion() {
 
     // Cada control va dentro de su propio `Field` para que el ejemplo se
     // aplique como placeholder del cuadro de texto.
-    if (clave === 'ticket_mostrar_precio_original' || clave === 'ticket_mostrar_qr') {
+    if (
+      clave === 'ticket_mostrar_precio_original' ||
+      clave === 'ticket_mostrar_qr' ||
+      clave === 'ticket_representacion_impresa' ||
+      clave === 'venta_incluye_igv'
+    ) {
       return (
         <Field key={clave} htmlFor={id} etiqueta={definicion.etiqueta} ayuda={ayuda}>
           <Select
             id={id}
-            value={valores[clave] ?? ''}
+            value={valores[clave] ?? 'no'}
             onChange={(evento) =>
               setValores((actuales) => ({ ...actuales, [clave]: evento.target.value }))
             }
           >
             <option value="si">Sí</option>
             <option value="no">No</option>
+          </Select>
+        </Field>
+      );
+    }
+
+    if (clave === 'ticket_logo') {
+      return (
+        <Field key={clave} htmlFor={id} etiqueta={definicion.etiqueta} ayuda={ayuda}>
+          <Select
+            id={id}
+            value={valores[clave] ?? 'sello'}
+            onChange={(evento) =>
+              setValores((actuales) => ({ ...actuales, [clave]: evento.target.value }))
+            }
+          >
+            <option value="sello">Sello circular</option>
+            <option value="horizontal">Horizontal</option>
+            <option value="ninguno">Sin logotipo</option>
           </Select>
         </Field>
       );
@@ -195,6 +245,7 @@ export function PanelConfiguracion() {
       <Card titulo="Datos del negocio" subtitulo="Aparecen en el encabezado del ticket">
         <CardBody className="grid gap-3 md:grid-cols-2">
           {campo('negocio_nombre')}
+          {campo('negocio_razon_social')}
           {campo('negocio_ruc')}
           {campo('negocio_direccion')}
           {campo('negocio_telefono')}
@@ -205,8 +256,13 @@ export function PanelConfiguracion() {
       <Card titulo="Formato del ticket">
         <CardBody className="grid gap-3 md:grid-cols-3">
           {campo('ticket_ancho')}
+          {campo('ticket_logo')}
+          {campo('ticket_titulo_documento')}
           {campo('ticket_mostrar_precio_original')}
           {campo('ticket_mostrar_qr')}
+          {campo('ticket_representacion_impresa')}
+          {campo('venta_incluye_igv')}
+          {campo('venta_igv_porcentaje')}
         </CardBody>
       </Card>
 

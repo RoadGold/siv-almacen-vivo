@@ -52,6 +52,7 @@ class ConfiguracionIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     negocio_nombre: str | None = Field(default=None, max_length=120)
+    negocio_razon_social: str | None = Field(default=None, max_length=120)
     negocio_ruc: str | None = Field(default=None, max_length=20)
     negocio_direccion: str | None = Field(default=None, max_length=240)
     negocio_telefono: str | None = Field(default=None, max_length=40)
@@ -59,8 +60,13 @@ class ConfiguracionIn(BaseModel):
     ticket_mostrar_precio_original: str | None = Field(default=None, max_length=3)
     ticket_mostrar_qr: str | None = Field(default=None, max_length=3)
     ticket_ancho: str | None = Field(default=None, max_length=3)
+    ticket_titulo_documento: str | None = Field(default=None, max_length=60)
+    ticket_logo: str | None = Field(default=None, max_length=20)
+    ticket_representacion_impresa: str | None = Field(default=None, max_length=3)
     venta_descuento_maximo_porcentaje: str | None = Field(default=None, max_length=20)
     venta_descuento_maximo_monto: str | None = Field(default=None, max_length=20)
+    venta_incluye_igv: str | None = Field(default=None, max_length=3)
+    venta_igv_porcentaje: str | None = Field(default=None, max_length=20)
     impresora_modelo: str | None = Field(default=None, max_length=80)
     impresora_ancho_mm: str | None = Field(default=None, max_length=3)
     impresora_resolucion: str | None = Field(default=None, max_length=3)
@@ -70,7 +76,13 @@ class ConfiguracionIn(BaseModel):
     def _ruc(cls, v: Any) -> Any:
         return _validar_ruc(str(v)) if v is not None else None
 
-    @field_validator("ticket_mostrar_precio_original", "ticket_mostrar_qr", mode="before")
+    @field_validator(
+        "ticket_mostrar_precio_original",
+        "ticket_mostrar_qr",
+        "ticket_representacion_impresa",
+        "venta_incluye_igv",
+        mode="before",
+    )
     @classmethod
     def _booleano(cls, v: Any) -> Any:
         if v is None:
@@ -81,6 +93,16 @@ class ConfiguracionIn(BaseModel):
         if limpio in {"no", "false", "0"}:
             return "no"
         raise ValueError("El valor debe ser «si» o «no».")
+
+    @field_validator("ticket_logo", mode="before")
+    @classmethod
+    def _logo(cls, v: Any) -> Any:
+        if v is None:
+            return None
+        limpio = str(v).strip().lower()
+        if limpio not in {"sello", "horizontal", "ninguno", ""}:
+            raise ValueError("El logotipo debe ser «sello», «horizontal» o «ninguno».")
+        return limpio
 
     @field_validator("ticket_ancho", mode="before")
     @classmethod

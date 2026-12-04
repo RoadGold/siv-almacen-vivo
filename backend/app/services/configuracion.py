@@ -23,6 +23,7 @@ from app.domain.unidades import dec
 # --- Claves y valores por defecto ------------------------------------------
 CLAVES = {
     "negocio_nombre": "",
+    "negocio_razon_social": "",
     "negocio_ruc": "",
     "negocio_direccion": "",
     "negocio_telefono": "",
@@ -30,8 +31,15 @@ CLAVES = {
     "ticket_mostrar_precio_original": "si",
     "ticket_mostrar_qr": "si",
     "ticket_ancho": "80",
+    # Cómo se ve el comprobante impreso.
+    "ticket_titulo_documento": "TICKET INTERNO DE VENTA",
+    "ticket_logo": "sello",
+    "ticket_representacion_impresa": "no",
     "venta_descuento_maximo_porcentaje": "20",
     "venta_descuento_maximo_monto": "0",
+    # Desglose del IGV en el ticket (el precio de venta ya lo incluye).
+    "venta_incluye_igv": "no",
+    "venta_igv_porcentaje": "18",
     # Especificaciones declaradas de la impresora. La impresora ESC/POS por red
     # no devuelve su modelo ni su resolución: se anotan aquí para tenerlas a la
     # vista sin tocar el equipo.
@@ -45,6 +53,7 @@ CLAVES = {
 
 DESCRIPCIONES = {
     "negocio_nombre": "Nombre comercial que aparece en el ticket",
+    "negocio_razon_social": "Razón social que aparece en el ticket",
     "negocio_ruc": "RUC del negocio",
     "negocio_direccion": "Dirección del negocio",
     "negocio_telefono": "Teléfono de contacto",
@@ -52,8 +61,13 @@ DESCRIPCIONES = {
     "ticket_mostrar_precio_original": "Mostrar el precio de lista cuando cambió (si/no)",
     "ticket_mostrar_qr": "Incluir código QR en el ticket (si/no)",
     "ticket_ancho": "Ancho del papel: 58 o 80 mm",
+    "ticket_titulo_documento": "Título del comprobante impreso",
+    "ticket_logo": "Logotipo del ticket: sello, horizontal o ninguno",
+    "ticket_representacion_impresa": "Imprimir el bloque de representación (si/no)",
     "venta_descuento_maximo_porcentaje": "Descuento máximo que puede aplicar el vendedor (%)",
     "venta_descuento_maximo_monto": "Descuento máximo en soles (0 = sin tope)",
+    "venta_incluye_igv": "Desglosar el IGV en el ticket (si/no)",
+    "venta_igv_porcentaje": "Porcentaje del IGV: 18",
     "impresora_modelo": "Modelo de la impresora de tickets (la impresora no lo informa)",
     "impresora_ancho_mm": "Ancho del papel de la impresora: 58 o 80 mm",
     "impresora_resolucion": "Resolución de impresión en dpi: 180 o 203",

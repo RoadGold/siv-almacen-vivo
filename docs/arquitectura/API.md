@@ -216,6 +216,25 @@ conserva con `ticket_impreso = false` y `impresion_error`, y cada intento queda 
 crudo a la cola de Windows `IMPRESORA_NOMBRE` (solo si el servidor corre en Windows); con
 `IMPRESORA_MODO=red` se abre un socket TCP a `IMPRESORA_HOST:IMPRESORA_PUERTO`.
 
+**El ticket impreso** sigue la plantilla de una boleta comercial: logotipo, datos del
+negocio, título del comprobante, fecha/hora/moneda/cliente, tabla de items
+(`CANT UND DESCRIPCIÓN P.UNIT TOTAL`), totales, importe en letras, forma de pago, código QR
+y pie. Todo lo que se ve se cambia desde `PUT /configuracion`:
+
+| Clave | Qué controla |
+|---|---|
+| `negocio_nombre`, `negocio_razon_social`, `negocio_ruc`, `negocio_direccion`, `negocio_telefono` | El encabezado. |
+| `ticket_titulo_documento` | Lo que sale en grande (por defecto `TICKET INTERNO DE VENTA`). |
+| `ticket_logo` | `sello`, `horizontal` o `ninguno`. |
+| `venta_incluye_igv`, `venta_igv_porcentaje` | Desglose «OP. GRAVADA» / «IGV» (apagado por defecto). |
+| `ticket_representacion_impresa` | Bloque «Representación impresa… www.sunat.gob.pe» (apagado por defecto: es una afirmación legal). |
+| `ticket_mostrar_qr`, `ticket_mostrar_precio_original`, `ticket_pie` | El QR, el precio tachado y el pie. |
+
+El **logotipo** se imprime como mapa de bits de 1 bit por punto (comando ESC/POS `GS v 0`),
+que es lo único que entiende una impresora térmica: los archivos ya convertidos están en
+`backend/app/assets/logo-*.bin` y los genera `npm run generar:marca`. El backend los centra
+en el ancho del papel (`columnas × 12` puntos).
+
 ## Dashboard y administración
 | Método | Ruta | Notas |
 |---|---|---|
