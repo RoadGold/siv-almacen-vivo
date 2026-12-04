@@ -5,8 +5,8 @@
  *  · **Estado en vivo**: si el puerto de impresión responde (comprobación que
  *    no imprime nada: solo abre y cierra la conexión).
  *  · **Especificaciones declaradas**: modelo, ancho y resolución. La impresora
- *    ESC/POS por red no informa de su modelo, así que se anotan en la
- *    configuración del negocio.
+ *    ESC/POS no informa de su modelo, así que se anotan en la configuración
+ *    del negocio.
  */
 
 import { useState } from 'react';
@@ -58,6 +58,25 @@ export function PanelImpresora() {
 
   const estadoEquipo = estado.estado_equipo;
 
+  function queRevisar(motivo: string): string {
+    if (motivo === 'timeout') {
+      return 'La impresora no contestó a tiempo: compruebe que esté encendida y que la computadora llegue a su red (ipconfig).';
+    }
+    if (motivo === 'rechazada') {
+      return 'El puerto rechazó la conexión: algunas clones imprimen en el 9200 en vez del 9100. Pruebe con otro puerto.';
+    }
+    if (motivo === 'sin_cola') {
+      return 'Windows no encuentra esa cola de impresión. Revise IMPRESORA_NOMBRE en el .env: debe ser el nombre exacto que aparece en Configuración → Impresoras.';
+    }
+    if (motivo === 'sin_nombre') {
+      return 'Falta IMPRESORA_NOMBRE en el .env con el nombre de la cola de Windows.';
+    }
+    if (motivo === 'sin_soporte') {
+      return 'La impresión USB solo funciona cuando el servidor corre en Windows; en otro sistema use IMPRESORA_MODO=red.';
+    }
+    return 'No hay ruta hacia la impresora: revise la red y el firewall.';
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <Card
@@ -73,7 +92,9 @@ export function PanelImpresora() {
               {estado.conectada ? 'Conectada' : 'Sin conexión'}
             </Badge>
             <span className="text-sm text-muted">
-              {estado.host}:{estado.puerto}
+              {estado.modo === 'usb'
+                ? `USB · ${estado.nombre || 'sin nombre de cola'}`
+                : `${estado.host}:${estado.puerto}`}
               {estado.tiempo_ms !== null && estado.tiempo_ms !== undefined
                 ? ` · respondió en ${estado.tiempo_ms} ms`
                 : ''}
@@ -84,11 +105,7 @@ export function PanelImpresora() {
 
           {!estado.conectada && estado.motivo && estado.motivo !== 'desactivada' ? (
             <Notice tono="aviso" titulo="Qué revisar">
-              {estado.motivo === 'timeout'
-                ? 'La impresora no contestó a tiempo: compruebe que esté encendida y que la computadora llegue a su red (ipconfig).'
-                : estado.motivo === 'rechazada'
-                  ? 'El puerto rechazó la conexión: algunas clones imprimen en el 9200 en vez del 9100. Pruebe con otro puerto.'
-                  : 'No hay ruta hacia la impresora: revise la red y el firewall.'}
+              {queRevisar(estado.motivo)}
             </Notice>
           ) : null}
 
@@ -130,7 +147,7 @@ export function PanelImpresora() {
 
       <Card
         titulo="Especificaciones declaradas"
-        subtitulo="La impresora ESC/POS por red no informa de su modelo: se anotan aquí"
+        subtitulo="La impresora ESC/POS no informa de su modelo: se anotan aquí"
       >
         <CardBody className="flex flex-col gap-3">
           <dl className="grid gap-3 sm:grid-cols-2">
@@ -149,9 +166,11 @@ export function PanelImpresora() {
               <dd className="text-sm text-ink">{estado.resolucion || '203'} dpi</dd>
             </div>
             <div>
-              <dt className="etiqueta">Dirección de impresión</dt>
+              <dt className="etiqueta">Conexión</dt>
               <dd className="text-sm text-ink">
-                {estado.host}:{estado.puerto}
+                {estado.modo === 'usb'
+                  ? `USB · ${estado.nombre || 'sin nombre de cola'}`
+                  : `Red · ${estado.host}:${estado.puerto}`}
               </dd>
             </div>
             <div>
@@ -166,9 +185,11 @@ export function PanelImpresora() {
 
           <Notice tono="info" titulo="Dónde se anota">
             El modelo, el ancho y la resolución se editan en{' '}
-            <strong>Administrar → Configuración</strong>. La dirección IP y el
-            puerto, en el archivo <code>.env</code> (<code>IMPRESORA_HOST</code>,{' '}
-            <code>IMPRESORA_PUERTO</code>) y reiniciando el servidor.
+            <strong>Administrar → Configuración</strong>. El modo (
+            <code>IMPRESORA_MODO</code>), el nombre de la cola USB (
+            <code>IMPRESORA_NOMBRE</code>) y la dirección de red (
+            <code>IMPRESORA_HOST</code>, <code>IMPRESORA_PUERTO</code>) se editan
+            en el archivo <code>.env</code> y se aplican al reiniciar el servidor.
           </Notice>
 
           <div className="flex flex-wrap gap-2">

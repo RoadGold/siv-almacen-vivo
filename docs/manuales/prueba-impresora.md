@@ -1,8 +1,8 @@
 # Prueba física de la impresora de tickets · Molinera Sequeiros
 
-> Procedimiento para conectar y verificar la **CBX-POS88E** (impresora térmica de 80 mm,
-> ESC/POS por red) con el sistema. Está pensado para hacerse **junto a la impresora**, en la
-> computadora donde se va a instalar el sistema.
+> Procedimiento para conectar y verificar una **impresora térmica ESC/POS de 80 mm**
+> (CBX POS-89E / POS-88E) con el sistema, **por red o por USB**. Está pensado para hacerse
+> **junto a la impresora**, en la computadora donde se va a instalar el sistema.
 
 ---
 
@@ -10,10 +10,10 @@
 
 | Elemento | Detalle |
 |---|---|
-| Impresora | CBX-POS88E encendida y conectada a la **misma red** que la computadora (por Ethernet, no por USB). |
-| Dirección IP | La de la impresora en la red local (por ejemplo `192.168.1.50`). |
-| Puerto | El de impresión en crudo: normalmente **9100** (algunas clones usan 9200). |
-| Computadora | La que alojará el sistema SIV. |
+| Impresora | Encendida y conectada a la **misma red** que la computadora (Ethernet) **o por USB** a la computadora que ejecuta el backend. |
+| Dirección IP | Solo en modo red: la de la impresora en la red local (por ejemplo `192.168.1.50`). |
+| Puerto | Solo en modo red: el de impresión en crudo, normalmente **9100** (algunas clones usan 9200). |
+| Computadora | La que alojará el sistema SIV. El modo USB solo funciona si el servidor corre en **Windows**. |
 
 > La impresora **no** necesita internet ni estar en la misma subnet si el equipo tiene ruta
 > hacia ella; lo normal es que estén en la misma red.
@@ -87,14 +87,47 @@ Algunas clones no admiten QR. Repita con `-SinQR` y desactive `IMPRESORA_QR=fals
 Repita con `-SinCorte` y desactive `IMPRESORA_CORTAR=false`. El ticket se imprimirá íntegro y
 habrá que desprenderlo a mano.
 
+### 3.3 Impresora conectada por USB (solo Windows)
+
+El sistema también puede imprimir por USB, pero **desde el backend**, no desde el navegador:
+
+1. Instale el driver en Windows y compruebe que la cola aparece en **Configuración →
+   Bluetooth y dispositivos → Impresoras y escáneres**. Para la CBX POS-89E el paquete
+   oficial es `DRIVER_POS89E_CBX.rar` (contiene `SP-DRV2148Win.exe`, serie de 80 mm).
+2. Anote el **nombre exacto** de la cola (por ejemplo `CBX POS-89E`).
+3. En el `.env`:
+   ```ini
+   IMPRESORA_ACTIVA=true
+   IMPRESORA_MODO=usb
+   IMPRESORA_NOMBRE=CBX POS-89E
+   IMPRESORA_COLUMNAS=48
+   ```
+4. Reinicie la API y abra **Administrar → Impresora**: debe aparecer «Activada»,
+   «Conectada» y `USB · CBX POS-89E`.
+5. Pulse **Imprimir ticket de prueba**.
+
+> La comprobación USB solo abre y cierra la cola de Windows: **no gasta papel**. La consulta
+> de estado en vivo (`ESC i`) **no está disponible por USB**, porque el puerto de Windows no
+> devuelve la respuesta del equipo; no afecta a la impresión.
+>
+> Si el servidor no corre en Windows, use el modo red (`IMPRESORA_MODO=red`).
+
 ## 5. Dejar la impresora configurada en el sistema
 
-Copie al archivo `.env` (en la carpeta `backend\`) los valores que funcionaron:
+Copie al archivo `.env` de la raíz del repositorio los valores que funcionaron (si existe
+también `backend\.env`, gana el de la raíz). Elija **un** modo:
 
 ```ini
+# --- Modo red: la impresora tiene IP y puede imprimir cualquier equipo ---
 IMPRESORA_ACTIVA=true
+IMPRESORA_MODO=red
 IMPRESORA_HOST=192.168.1.50
 IMPRESORA_PUERTO=9100
+
+# --- Modo USB: la impresora cuelga de esta computadora (solo Windows) ---
+# IMPRESORA_MODO=usb
+# IMPRESORA_NOMBRE=CBX POS-89E
+
 IMPRESORA_COLUMNAS=48      # 80 mm; use 32 si el papel es de 58 mm
 IMPRESORA_CORTAR=true
 IMPRESORA_QR=true
@@ -133,7 +166,8 @@ Después:
 
 ## 8. Lista de verificación final
 
-- [ ] La impresora tiene IP fija y responde al puerto de impresión.
+- [ ] (Red) La impresora tiene IP fija y responde al puerto de impresión.
+- [ ] (USB) La cola de Windows existe y se llama igual que `IMPRESORA_NOMBRE`.
 - [ ] El ticket sale con acentos correctos.
 - [ ] El QR se imprime (o se desactivó en la configuración).
 - [ ] El corte automático funciona (o se desactivó).

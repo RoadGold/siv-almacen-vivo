@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from decimal import Decimal
 
 import pytest
@@ -12,6 +13,7 @@ from app.services.impresora import (
     ErrorImpresora,
     comprobar,
     consultar_estado,
+    enviar,
 )
 
 
@@ -169,6 +171,60 @@ def test_la_consulta_de_estado_avisa_si_el_equipo_no_responde(monkeypatch):
     assert "no respondió" in resultado["mensaje"]
 
 
+# --- Impresión por USB (cola de Windows) ------------------------------------
+def test_impresora_usb_envia_los_bytes(monkeypatch):
+    """En modo USB los bytes van a la cola de Windows, sin abrir sockets."""
+    enviados: list[bytes] = []
+
+    def _enviar_usb_falso(datos, config):
+        enviados.append(datos)
+
+    monkeypatch.setattr("app.services.impresora._enviar_usb", _enviar_usb_falso)
+    enviar(b"\x1b@HOLA", ConfigImpresora(activa=True, modo="usb", nombre="CBX POS-89E"))
+    assert enviados == [b"\x1b@HOLA"]
+
+
+def test_impresora_usb_exige_el_nombre_de_la_cola():
+    with pytest.raises(ErrorImpresora, match="IMPRESORA_NOMBRE"):
+        enviar(b"x", ConfigImpresora(activa=True, modo="usb", nombre=""))
+
+
+def test_comprobar_usb_delega_en_la_cola_de_windows(monkeypatch):
+    esperado = {
+        "activa": True,
+        "conectada": True,
+        "tiempo_ms": 3,
+        "motivo": "ok",
+        "mensaje": "Impresora USB disponible.",
+    }
+    monkeypatch.setattr(
+        "app.services.impresora._comprobar_usb", lambda config: esperado
+    )
+    resultado = comprobar(ConfigImpresora(activa=True, modo="usb", nombre="CBX"))
+    assert resultado == esperado
+
+
+def test_comprobar_usb_sin_nombre_avisa():
+    resultado = comprobar(ConfigImpresora(activa=True, modo="usb", nombre=""))
+    assert resultado["conectada"] is False
+    assert resultado["motivo"] == "sin_nombre"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="winspool solo existe en Windows")
+def test_comprobar_usb_detecta_una_cola_inexistente():
+    resultado = comprobar(
+        ConfigImpresora(activa=True, modo="usb", nombre="Cola que no existe SIV")
+    )
+    assert resultado["conectada"] is False
+    assert resultado["motivo"] == "sin_cola"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="en Windows sí existe winspool")
+def test_impresion_usb_fuera_de_windows_no_esta_disponible():
+    with pytest.raises(ErrorImpresora, match="Windows"):
+        enviar(b"x", ConfigImpresora(activa=True, modo="usb", nombre="CBX"))
+
+
 # --- Endpoints --------------------------------------------------------------
 def test_el_estado_de_la_impresora_da_diagnostico_y_especificaciones(
     cliente, cabeceras_admin
@@ -190,6 +246,8 @@ def test_el_estado_de_la_impresora_da_diagnostico_y_especificaciones(
     assert cuerpo["modelo"] == "CBX-POS88E"
     assert cuerpo["ancho_mm"] == "80"
     assert cuerpo["resolucion"] == "203"
+    assert cuerpo["modo"] in {"red", "usb"}
+    assert "nombre" in cuerpo
     assert "conectada" in cuerpo
     assert "motivo" in cuerpo
     assert "mensaje" in cuerpo
@@ -261,7 +319,11 @@ def test_configuracion_solo_el_administrador_la_modifica(cliente, cabeceras_vend
     assert respuesta.status_code == 403
 
 
-def test_impresora_desactivada_no_imprime(cliente, cabeceras_admin):
+def test_impresora_desactivada_no_imprime(cliente, cabeceras_admin, monkeypatch):
+    """Con la impresora desactivada la API responde 503 y no imprime."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "impresora_activa", False)
     respuesta = cliente.post("/api/v1/impresora/prueba", headers=cabeceras_admin)
     assert respuesta.status_code == 503
     assert respuesta.json()["error"]["codigo"] == "error_impresora"

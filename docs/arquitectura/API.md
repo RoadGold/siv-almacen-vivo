@@ -194,7 +194,7 @@ El **esquema** de la base está documentado en
 |---|---|---|
 | GET | `/configuracion` | Valores y descripciones (datos del negocio, formato del ticket, límites de la caja) |
 | PUT | `/configuracion` | Guarda la configuración (solo administrador) |
-| GET | `/impresora/estado` | Activada/conectada, host, puerto, columnas, QR y corte |
+| GET | `/impresora/estado` | Activada/conectada, modo (red o USB), host, puerto, nombre de la cola, columnas, QR y corte |
 | POST | `/impresora/prueba` | Imprime un ticket de prueba |
 | GET | `/impresora/ticket/{venta_id}` | Vista en texto del ticket (sin imprimir) |
 | POST | `/ventas/{id}/imprimir` | Imprime o reimprime el ticket de una venta |
@@ -210,8 +210,11 @@ aplicado queda en la auditoría (`venta.precio_modificado`) y en el detalle (`pr
 
 **Impresión**: la venta se registra **antes** de imprimir. Si la impresora falla, la venta se
 conserva con `ticket_impreso = false` y `impresion_error`, y cada intento queda en la tabla
-`impresiones_venta`. Los parámetros de la impresora (`IMPRESORA_HOST`, `IMPRESORA_PUERTO`,
-`IMPRESORA_PAGINA_CODIGO`, `IMPRESORA_CORTAR`, `IMPRESORA_QR`) se leen del `.env`.
+`impresiones_venta`. Los parámetros de la impresora (`IMPRESORA_MODO`, `IMPRESORA_HOST`,
+`IMPRESORA_PUERTO`, `IMPRESORA_NOMBRE`, `IMPRESORA_PAGINA_CODIGO`, `IMPRESORA_CORTAR`,
+`IMPRESORA_QR`) se leen del `.env`. Con `IMPRESORA_MODO=usb` los bytes ESC/POS se envían en
+crudo a la cola de Windows `IMPRESORA_NOMBRE` (solo si el servidor corre en Windows); con
+`IMPRESORA_MODO=red` se abre un socket TCP a `IMPRESORA_HOST:IMPRESORA_PUERTO`.
 
 ## Dashboard y administración
 | Método | Ruta | Notas |

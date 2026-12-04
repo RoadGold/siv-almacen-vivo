@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -41,10 +42,14 @@ class Settings(BaseSettings):
     nombre_negocio: str = "Almacén Vivo"
     warehouse_name: str = "Almacén principal"
 
-    # --- Impresora de tickets (ESC/POS por red) ---------------------------
+    # --- Impresora de tickets (ESC/POS por red o USB) ---------------------
     impresora_activa: bool = False
+    # «red» = socket TCP al puerto 9100; «usb» = cola de impresión de Windows.
+    impresora_modo: Literal["red", "usb"] = "red"
     impresora_host: str = "127.0.0.1"
     impresora_puerto: int = 9100
+    # Nombre exacto de la cola de Windows cuando IMPRESORA_MODO=usb.
+    impresora_nombre: str = ""
     impresora_columnas: int = 48  # 80 mm = 48 columnas, 58 mm = 32
     impresora_cortar: bool = True
     impresora_qr: bool = True

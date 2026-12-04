@@ -636,6 +636,10 @@ export interface FormaPago {
 
 export interface EstadoImpresora {
   activa: boolean;
+  /** «red» = socket TCP al puerto 9100; «usb» = cola de impresión de Windows. */
+  modo: 'red' | 'usb';
+  /** Nombre de la cola de Windows cuando el modo es «usb». */
+  nombre?: string;
   host: string;
   puerto: number;
   columnas: number;

@@ -283,7 +283,7 @@ archivo `.info` con fecha y versión del esquema.
 | `docs/manuales/guia-usuario.md` | **Guía de usuario completa**: todas las pantallas, paso a paso |
 | `docs/manuales/carga-inicial-catalogo.md` | **Carga inicial del catálogo** (productos que aún no tienen proveedor) |
 | `docs/manuales/instalacion-windows.md` | **Instalación en otro ordenador Windows** + arranque automático |
-| `docs/manuales/prueba-impresora.md` | **Prueba física de la impresora** (CBX-POS88E, ESC/POS) |
+| `docs/manuales/prueba-impresora.md` | **Prueba física de la impresora** (CBX, ESC/POS por red o USB) |
 | `docs/manuales/administrador.md` | Guía técnica: instalación, respaldo, restauración, red local, diagnóstico |
 | `docs/pruebas/matriz-de-pruebas.md` | Estado de los casos T01–T20 y criterios de calidad |
 | `PLAN_DESARROLLO_SIV_ALMACEN_VIVO.md` | Plan maestro del proyecto |

@@ -1,8 +1,15 @@
-"""Impresión de tickets en una impresora térmica ESC/POS por red.
+"""Impresión de tickets en una impresora térmica ESC/POS.
 
 La impresora se maneja desde el backend (y no desde el navegador) porque un
-navegador no puede abrir sockets TCP crudos. Ventaja: el ticket sale igual
-aunque la venta se registre desde otra computadora de la red local.
+navegador no puede abrir sockets TCP crudos ni enviar bytes a una cola de
+Windows. Hay dos modos, elegidos con `IMPRESORA_MODO`:
+
+* **red** — socket TCP al puerto de impresión (normalmente 9100). Es el modo
+  pensado para varias computadoras: el ticket sale igual aunque la venta se
+  registre desde otro equipo de la red local.
+* **usb** — envía los bytes en crudo (RAW) a una cola de impresión de Windows
+  (`IMPRESORA_NOMBRE`). Sirve para equipos conectados por USB a la misma
+  computadora que ejecuta el backend; solo funciona en Windows.
 
 Comandos ESC/POS implementados:
 
@@ -24,6 +31,7 @@ ajustan desde la configuración, sin tocar el código.
 from __future__ import annotations
 
 import socket
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -46,8 +54,10 @@ class ConfigImpresora:
     """Configuración de la impresora de tickets."""
 
     activa: bool = False
+    modo: str = "red"  # «red» (TCP 9100) o «usb» (cola de Windows)
     host: str = "127.0.0.1"
     puerto: int = 9100
+    nombre: str = ""  # cola de Windows cuando modo = «usb»
     columnas: int = 48
     cortar: bool = True
     qr: bool = True
@@ -58,8 +68,10 @@ class ConfigImpresora:
     def desde_configuracion(cls) -> "ConfigImpresora":
         return cls(
             activa=bool(settings.impresora_activa),
+            modo=settings.impresora_modo,
             host=settings.impresora_host,
             puerto=int(settings.impresora_puerto),
+            nombre=settings.impresora_nombre,
             columnas=int(settings.impresora_columnas),
             cortar=bool(settings.impresora_cortar),
             qr=bool(settings.impresora_qr),
@@ -205,29 +217,167 @@ def enviar(datos: bytes, config: ConfigImpresora | None = None) -> None:
             "La impresora está desactivada. Actívela en la configuración del sistema."
         )
     with _candado_impresion:
+        if config.modo == "usb":
+            _enviar_usb(datos, config)
+        else:
+            _enviar_red(datos, config)
+
+
+def _enviar_red(datos: bytes, config: ConfigImpresora) -> None:
+    """Envía los bytes por el socket TCP del puerto de impresión."""
+    try:
+        with socket.create_connection(
+            (config.host, config.puerto), timeout=config.tiempo_limite
+        ) as conexion:
+            conexion.settimeout(config.tiempo_limite)
+            conexion.sendall(datos)
+            # Algunas impresoras necesitan una pausa para vaciar el búfer.
+            try:
+                conexion.shutdown(socket.SHUT_WR)
+            except OSError:  # pragma: no cover - depende del equipo
+                pass
+    except socket.timeout as error:
+        raise ErrorImpresora(
+            f"La impresora no respondió en {config.tiempo_limite:g} s "
+            f"({config.host}:{config.puerto}).",
+            detalle={"host": config.host, "puerto": config.puerto},
+        ) from error
+    except OSError as error:
+        raise ErrorImpresora(
+            f"No se pudo conectar con la impresora ({config.host}:{config.puerto}). "
+            "Revise que esté encendida y en la misma red.",
+            detalle={"host": config.host, "puerto": config.puerto, "error": str(error)},
+        ) from error
+
+
+def _cargar_winspool():
+    """Carga `winspool.drv` y declara las funciones de impresión en crudo.
+
+    Se hace en tiempo de ejecución porque el servidor también puede correr en
+    Linux (CI, servidor de desarrollo), donde la impresión USB no existe.
+    """
+    if sys.platform != "win32":
+        raise ErrorImpresora(
+            "La impresión por USB solo está disponible cuando el servidor corre en "
+            "Windows. En otro sistema use IMPRESORA_MODO=red."
+        )
+    import ctypes
+    from ctypes import wintypes
+
+    class DocInfo1(ctypes.Structure):
+        _fields_ = [
+            ("pDocName", wintypes.LPWSTR),
+            ("pOutputFile", wintypes.LPWSTR),
+            ("pDatatype", wintypes.LPWSTR),
+        ]
+
+    dll = ctypes.WinDLL("winspool.drv", use_last_error=True)
+    dll.OpenPrinterW.argtypes = [
+        wintypes.LPWSTR,
+        ctypes.POINTER(wintypes.HANDLE),
+        wintypes.LPVOID,
+    ]
+    dll.OpenPrinterW.restype = wintypes.BOOL
+    dll.ClosePrinter.argtypes = [wintypes.HANDLE]
+    dll.ClosePrinter.restype = wintypes.BOOL
+    dll.StartDocPrinterW.argtypes = [
+        wintypes.HANDLE,
+        wintypes.DWORD,
+        ctypes.POINTER(DocInfo1),
+    ]
+    dll.StartDocPrinterW.restype = wintypes.DWORD
+    dll.EndDocPrinter.argtypes = [wintypes.HANDLE]
+    dll.EndDocPrinter.restype = wintypes.BOOL
+    dll.StartPagePrinter.argtypes = [wintypes.HANDLE]
+    dll.StartPagePrinter.restype = wintypes.BOOL
+    dll.EndPagePrinter.argtypes = [wintypes.HANDLE]
+    dll.EndPagePrinter.restype = wintypes.BOOL
+    dll.WritePrinter.argtypes = [
+        wintypes.HANDLE,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD),
+    ]
+    dll.WritePrinter.restype = wintypes.BOOL
+    return dll, DocInfo1
+
+
+def _motivo_error_windows(codigo: int, nombre: str) -> str:
+    """Traduce los errores de impresión de Windows que ve el operador."""
+    if codigo == 1801:
+        return (
+            f"No existe una impresora llamada «{nombre}». Revise IMPRESORA_NOMBRE "
+            "en el .env: debe coincidir con el nombre de la cola en Windows."
+        )
+    if codigo == 5:
+        return (
+            f"Windows no dio permiso para usar la impresora «{nombre}». "
+            "Ejecute el servidor con un usuario que pueda imprimir en ella."
+        )
+    if codigo == 1722:
+        return f"El servicio de impresión de Windows no responde (impresora «{nombre}»)."
+    return f"Windows devolvió el error {codigo} al imprimir en «{nombre}»."
+
+
+def _enviar_usb(datos: bytes, config: ConfigImpresora) -> None:
+    """Envía los bytes en crudo (RAW) a una cola de impresión de Windows."""
+    if not config.nombre:
+        raise ErrorImpresora(
+            "Falta el nombre de la impresora USB. Anote IMPRESORA_NOMBRE en el .env "
+            "con el nombre exacto de la cola de Windows."
+        )
+    dll, DocInfo1 = _cargar_winspool()
+    import ctypes
+    from ctypes import wintypes
+
+    manejador = wintypes.HANDLE()
+    if not dll.OpenPrinterW(config.nombre, ctypes.byref(manejador), None):
+        codigo = ctypes.get_last_error()
+        raise ErrorImpresora(
+            _motivo_error_windows(codigo, config.nombre),
+            detalle={"nombre": config.nombre, "error": codigo},
+        )
+    try:
+        info = DocInfo1("Ticket SIV", None, "RAW")
+        if not dll.StartDocPrinterW(manejador, 1, ctypes.byref(info)):
+            codigo = ctypes.get_last_error()
+            raise ErrorImpresora(
+                _motivo_error_windows(codigo, config.nombre),
+                detalle={"nombre": config.nombre, "error": codigo},
+            )
         try:
-            with socket.create_connection(
-                (config.host, config.puerto), timeout=config.tiempo_limite
-            ) as conexion:
-                conexion.settimeout(config.tiempo_limite)
-                conexion.sendall(datos)
-                # Algunas impresoras necesitan una pausa para vaciar el búfer.
-                try:
-                    conexion.shutdown(socket.SHUT_WR)
-                except OSError:  # pragma: no cover - depende del equipo
-                    pass
-        except socket.timeout as error:
-            raise ErrorImpresora(
-                f"La impresora no respondió en {config.tiempo_limite:g} s "
-                f"({config.host}:{config.puerto}).",
-                detalle={"host": config.host, "puerto": config.puerto},
-            ) from error
-        except OSError as error:
-            raise ErrorImpresora(
-                f"No se pudo conectar con la impresora ({config.host}:{config.puerto}). "
-                "Revise que esté encendida y en la misma red.",
-                detalle={"host": config.host, "puerto": config.puerto, "error": str(error)},
-            ) from error
+            if not dll.StartPagePrinter(manejador):
+                codigo = ctypes.get_last_error()
+                raise ErrorImpresora(
+                    _motivo_error_windows(codigo, config.nombre),
+                    detalle={"nombre": config.nombre, "error": codigo},
+                )
+            try:
+                buffer = ctypes.create_string_buffer(datos)
+                escritos = wintypes.DWORD()
+                if not dll.WritePrinter(
+                    manejador,
+                    ctypes.cast(buffer, wintypes.LPVOID),
+                    len(datos),
+                    ctypes.byref(escritos),
+                ):
+                    codigo = ctypes.get_last_error()
+                    raise ErrorImpresora(
+                        _motivo_error_windows(codigo, config.nombre),
+                        detalle={"nombre": config.nombre, "error": codigo},
+                    )
+                if escritos.value != len(datos):
+                    raise ErrorImpresora(
+                        f"La impresora «{config.nombre}» recibió {escritos.value} de "
+                        f"{len(datos)} bytes.",
+                        detalle={"nombre": config.nombre, "escritos": escritos.value},
+                    )
+            finally:
+                dll.EndPagePrinter(manejador)
+        finally:
+            dll.EndDocPrinter(manejador)
+    finally:
+        dll.ClosePrinter(manejador)
 
 
 def comprobar(config: ConfigImpresora | None = None) -> dict:
@@ -247,6 +397,8 @@ def comprobar(config: ConfigImpresora | None = None) -> dict:
             "motivo": "desactivada",
             "mensaje": "La impresora está desactivada.",
         }
+    if config.modo == "usb":
+        return _comprobar_usb(config)
     inicio = time.monotonic()
     try:
         with socket.create_connection(
@@ -295,6 +447,57 @@ def comprobar(config: ConfigImpresora | None = None) -> dict:
         }
 
 
+def _comprobar_usb(config: ConfigImpresora) -> dict:
+    """Comprueba que la cola de Windows exista, **sin imprimir nada**."""
+    if not config.nombre:
+        return {
+            "activa": True,
+            "conectada": False,
+            "tiempo_ms": None,
+            "motivo": "sin_nombre",
+            "mensaje": (
+                "Falta el nombre de la impresora USB. Anote IMPRESORA_NOMBRE en el "
+                ".env con el nombre exacto de la cola de Windows."
+            ),
+        }
+    inicio = time.monotonic()
+    try:
+        dll, _ = _cargar_winspool()
+    except ErrorImpresora as error:
+        return {
+            "activa": True,
+            "conectada": False,
+            "tiempo_ms": None,
+            "motivo": "sin_soporte",
+            "mensaje": error.mensaje,
+        }
+    import ctypes
+    from ctypes import wintypes
+
+    manejador = wintypes.HANDLE()
+    if not dll.OpenPrinterW(config.nombre, ctypes.byref(manejador), None):
+        codigo = ctypes.get_last_error()
+        return {
+            "activa": True,
+            "conectada": False,
+            "tiempo_ms": None,
+            "motivo": "sin_cola",
+            "mensaje": _motivo_error_windows(codigo, config.nombre),
+        }
+    dll.ClosePrinter(manejador)
+    pasado = int((time.monotonic() - inicio) * 1000)
+    return {
+        "activa": True,
+        "conectada": True,
+        "tiempo_ms": pasado,
+        "motivo": "ok",
+        "mensaje": (
+            f"Impresora USB «{config.nombre}» disponible ({pasado} ms). "
+            "No se ha enviado nada: no gastó papel."
+        ),
+    }
+
+
 #: Comando ESC/POS de consulta de estado en vivo. No imprime: solo pregunta.
 #: `ESC i 1` = estado de la impresora; la respuesta es de un byte.
 CONSULTA_ESTADO = ESC + b"i" + b"\x01"
@@ -323,6 +526,15 @@ def consultar_estado(config: ConfigImpresora | None = None) -> dict:
     config = config or ConfigImpresora.desde_configuracion()
     if not config.activa:
         return {"respondio": False, "byte": None, "mensaje": "La impresora está desactivada."}
+    if config.modo == "usb":
+        return {
+            "respondio": False,
+            "byte": None,
+            "mensaje": (
+                "La consulta de estado en vivo no está disponible por USB: el puerto "
+                "de Windows no devuelve la respuesta del equipo. No afecta a la impresión."
+            ),
+        }
     try:
         with socket.create_connection(
             (config.host, config.puerto), timeout=config.tiempo_limite

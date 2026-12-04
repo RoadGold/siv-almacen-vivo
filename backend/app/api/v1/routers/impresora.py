@@ -42,6 +42,8 @@ def estado(
     declaracion = servicio_configuracion.obtener_todo(db)
     respuesta = {
         "activa": config.activa,
+        "modo": config.modo,
+        "nombre": config.nombre,
         "host": config.host,
         "puerto": config.puerto,
         "columnas": config.columnas,
