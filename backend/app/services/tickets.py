@@ -242,7 +242,7 @@ def construir_ticket(
 
     # --- Encabezado del negocio ---------------------------------------------
     nombre = datos.get("negocio_nombre") or "Molinera Sequeiros"
-    t.doble_linea(nombre.upper())
+    t.centro(nombre.upper())
     if datos.get("negocio_razon_social"):
         t.centro(datos["negocio_razon_social"].upper())
     if datos.get("negocio_ruc"):
@@ -254,7 +254,7 @@ def construir_ticket(
     t.separador()
 
     # --- Identificación del comprobante --------------------------------------
-    t.doble_linea(titulo)
+    t.centro(titulo)
     t.centro(venta.numero)
     t.separador()
 

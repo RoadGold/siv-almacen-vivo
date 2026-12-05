@@ -16,9 +16,10 @@ Comandos ESC/POS implementados:
 ===========  =====================================================
 ESC @        Reiniciar la impresora
 ESC t n      Elegir la tabla de caracteres (acentos y ñ)
-ESC - n      Alineación (0 izquierda, 1 centro, 2 derecha)
+ESC a n      Alineación (0 izquierda, 1 centro, 2 derecha)
 ESC E n      Negrita
-GS ! n       Tamaño del carácter (doble alto/ancho, subrayado)
+ESC - n      Subrayado
+GS ! n       Tamaño del carácter (doble alto/ancho)
 ESC d n      Avanzar n líneas
 GS ( k       Código QR (modelo 2)
 GS V m       Corte del papel
@@ -200,7 +201,7 @@ class ConstructorTicket:
         return self
 
     def alinear(self, alineacion: int) -> "ConstructorTicket":
-        self._buffer.extend(ESC + b"-" + bytes([alineacion]))
+        self._buffer.extend(ESC + b"a" + bytes([alineacion]))
         return self
 
     def negrita(self, activo: bool = True) -> "ConstructorTicket":
@@ -213,8 +214,7 @@ class ConstructorTicket:
         return self
 
     def subrayado(self, activo: bool = True) -> "ConstructorTicket":
-        mascara = 0x08 if activo else 0
-        self._buffer.extend(GS + b"!" + bytes([mascara]))
+        self._buffer.extend(ESC + b"-" + bytes([1 if activo else 0]))
         return self
 
     def avanzar(self, lineas: int = 1) -> "ConstructorTicket":

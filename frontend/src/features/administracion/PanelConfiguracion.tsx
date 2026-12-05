@@ -32,7 +32,7 @@ import { registrarOperacion } from '@/shared/estado/operaciones';
 const CAMPOS: Record<string, { etiqueta: string; ejemplo?: string; pista?: string }> = {
   negocio_nombre: { etiqueta: 'Nombre del negocio', ejemplo: 'Molinera Sequeiros' },
   negocio_razon_social: { etiqueta: 'Razón social', ejemplo: 'INV. HICAMIDS E.I.R.L.' },
-  negocio_ruc: { etiqueta: 'RUC', ejemplo: '20601234567' },
+  negocio_ruc: { etiqueta: 'RUC', ejemplo: '20490882139' },
   negocio_direccion: {
     etiqueta: 'Dirección',
     ejemplo: 'Jr. Ollanta 256, La Convención - Cusco',

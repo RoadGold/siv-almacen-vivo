@@ -187,7 +187,7 @@ El ticket sale con el formato de una boleta comercial:
               [ LOGO ]                    <- el sello de Molinera Sequeiros
             MOLINERA SEQUEIROS
           INV. HICAMIDS E.I.R.L.
-            RUC: 20601234567
+            RUC: 20490882139
    Jr. Ollanta 256, La Convencion - Cusco
     Cel: 995 259 381 / 943 160 110
 ================================================

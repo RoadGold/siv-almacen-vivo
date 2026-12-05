@@ -29,8 +29,8 @@ def test_el_ticket_alinea_centrado_y_a_la_derecha():
     constructor = ConstructorTicket(ConfigImpresora(columnas=32))
     constructor.centro("CENTRO").derecha("DERECHA")
     datos = constructor.bytes()
-    assert b"\x1b-\x01" in datos  # ESC - 1 (centro)
-    assert b"\x1b-\x02" in datos  # ESC - 2 (derecha)
+    assert b"\x1ba\x01" in datos  # ESC a 1 (centro)
+    assert b"\x1ba\x02" in datos  # ESC a 2 (derecha)
 
 
 def test_el_ticket_genera_codigo_qr():
@@ -327,6 +327,23 @@ def test_impresora_desactivada_no_imprime(cliente, cabeceras_admin, monkeypatch)
     respuesta = cliente.post("/api/v1/impresora/prueba", headers=cabeceras_admin)
     assert respuesta.status_code == 503
     assert respuesta.json()["error"]["codigo"] == "error_impresora"
+
+
+def test_el_ticket_de_prueba_se_arma_y_se_envia(cliente, cabeceras_admin, monkeypatch):
+    """El ticket de prueba se construye con el formato del sistema y se envía."""
+    from app.core.config import settings
+
+    enviados: list[bytes] = []
+    monkeypatch.setattr(settings, "impresora_activa", True)
+    monkeypatch.setattr(
+        "app.api.v1.routers.impresora.enviar",
+        lambda datos, config: enviados.append(datos),
+    )
+
+    respuesta = cliente.post("/api/v1/impresora/prueba", headers=cabeceras_admin)
+    assert respuesta.status_code == 200, respuesta.text
+    assert enviados
+    assert b"TICKET DE PRUEBA" in enviados[0]
 
 
 def test_impresion_del_ticket_de_una_venta(

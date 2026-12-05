@@ -70,7 +70,7 @@ function Agregar([byte[]]$datos) { $bytes.AddRange($datos) }
 
 Agregar ([byte[]](0x1B, 0x40))                       # ESC @  (reiniciar)
 Agregar ([byte[]](0x1B, 0x74, $PaginaCodigo))         # ESC t  (tabla de caracteres)
-Agregar ([byte[]](0x1B, 0x2D, 0x01))                  # ESC -  (centrar)
+Agregar ([byte[]](0x1B, 0x61, 0x01))                  # ESC a  (centrar)
 Agregar ($codificacion.GetBytes($texto))
 Agregar ([byte[]](0x0A))
 if (-not $SinQR) {

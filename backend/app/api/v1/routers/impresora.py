@@ -93,7 +93,7 @@ def prueba(
         if mapa:
             t.imagen(comando_imagen(mapa, config.columnas * PUNTOS_POR_CARACTER))
 
-    t.doble_linea((datos.get("negocio_nombre") or "Molinera Sequeiros").upper())
+    t.centro((datos.get("negocio_nombre") or "Molinera Sequeiros").upper())
     if datos.get("negocio_razon_social"):
         t.centro(datos["negocio_razon_social"].upper())
     if datos.get("negocio_ruc"):
@@ -104,7 +104,7 @@ def prueba(
         t.centro(f"Cel: {datos['negocio_telefono']}")
     t.separador()
 
-    t.doble_linea("TICKET DE PRUEBA")
+    t.negrita().centro("TICKET DE PRUEBA").negrita(False)
     t.centro("Si puede leer esto,")
     t.centro("la impresora está bien configurada.")
     t.separador()
