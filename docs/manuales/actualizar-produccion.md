@@ -70,7 +70,20 @@ cd ..
 `alembic upgrade head` no hará nada si ya está todo al día (no hay migraciones nuevas), pero
 conviene ejecutarlo por si acaso.
 
-### 2.5 Volver a levantar la API
+### 2.5 Revisar la impresora
+
+Si la impresora va **por USB**, compruebe que Windows la tiene en cola y que el nombre
+coincide con `IMPRESORA_NOMBRE` del `.env` (Configuración → Impresoras y escáneres). Si
+va **por red**, compruebe que la computadora llega a `IMPRESORA_HOST:IMPRESORA_PUERTO`.
+
+```powershell
+Test-NetConnection 192.168.1.114 -Port 9100
+```
+
+El `.env` **no se toca** al actualizar: el instalador solo lo escribe cuando no existe.
+Si la impresora cambió de sitio, edítelo a mano en el `.env` de la raíz y reinicie la API.
+
+### 2.6 Volver a levantar la API
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\iniciar\iniciar-windows.ps1

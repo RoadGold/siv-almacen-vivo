@@ -89,12 +89,14 @@ Abra **PowerShell como administrador** en la carpeta del proyecto y ejecute:
 powershell -ExecutionPolicy Bypass -File scripts\instalar\instalar-windows.ps1
 ```
 
-El script pregunta tres cosas:
+El script pregunta:
 
 - la **clave del superusuario `postgres`** (la que se puso al instalar
   PostgreSQL; si usa Docker, es la de `POSTGRES_PASSWORD` en el `.env`);
 - la **clave del usuario de PostgreSQL** (`siv`) que quiere crear;
-- la **clave del administrador** de SIV (usuario `admin`).
+- la **clave del administrador** de SIV (usuario `admin`);
+- **cómo va conectada la impresora de tickets** (por USB a este equipo o por
+  red con su IP) y su nombre exacto.
 
 Y hace todo lo demás:
 
@@ -102,12 +104,13 @@ Y hace todo lo demás:
 |---|---|
 | 1 | Comprueba Python, Node y PostgreSQL |
 | 2 | Escribe `.env` con una **clave secreta propia** (no deja la de ejemplo) |
+| 2 bis | Configura la **impresora de tickets** en el `.env` (modo USB o red) |
 | 3 | Crea el usuario y la base de datos en PostgreSQL |
 | 4 | Crea el entorno virtual e instala las dependencias del backend |
 | 5 | Compila la interfaz en `frontend\dist` |
 | 6 | Aplica las migraciones (Alembic) |
 | 7 | Crea el usuario `admin` |
-| 8 | Carga el catálogo de balanceados y el inventario de la tienda |
+| 8 | Carga el **catálogo consolidado** (sin existencias) |
 | 9 | Registra el **arranque automático** al encender el equipo |
 | 10 | Registra el **respaldo automático** diario (22:00) |
 
@@ -166,6 +169,26 @@ conteos del archivo, use `cargar_catalogo_consolidado` sin `--sin-stock`.
 
 > Si el equipo **ya tiene** el sistema instalado y quiere actualizarlo, siga la guía
 > [Actualizar el sistema y la base de datos](actualizar-produccion.md).
+
+### La impresora de tickets
+
+El instalador pregunta por la impresora (paso 2bis) y deja el `.env` listo:
+
+| Pregunta | Qué se escribe en el `.env` |
+|---|---|
+| ¿Va por **USB** a esta computadora? | `IMPRESORA_MODO=usb` y `IMPRESORA_NOMBRE` con el **nombre exacto de la cola de Windows** (por ejemplo `CBX POS-89E`). |
+| ¿Va por **red**? | `IMPRESORA_MODO=red`, `IMPRESORA_HOST` con su IP (por ejemplo `192.168.1.114`) y `IMPRESORA_PUERTO=9100`. |
+| ¿Activar la impresora? | `IMPRESORA_ACTIVA=true/false`. |
+
+En **modo USB** hace falta instalar antes el driver de la CBX
+(`DRIVER_POS89E_CBX.rar` → `SP-DRV2148Win.exe`); en **modo red no hace falta ningún
+driver**. El detalle está en
+[Prueba física de la impresora](prueba-impresora.md).
+
+Para que el sistema sirva el ticket con el formato de boleta (logotipo, tabla de items,
+importe en letras…), rellene los datos del negocio en **Administrar → Configuración**
+(la razón social, el RUC, la dirección y los teléfonos) y ponga los **precios de venta**
+en **Gestionar productos → Editar**.
 
 ---
 

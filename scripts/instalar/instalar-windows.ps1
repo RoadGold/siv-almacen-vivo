@@ -32,6 +32,10 @@ param(
     [switch]$SinCatalogo,
     [switch]$ConStockInicial,
     [switch]$SinVerificarMedioSaco,
+    [string]$ImpresoraModo = "",
+    [string]$ImpresoraNombre = "",
+    [int]$ImpresoraPuerto = 0,
+    [string]$ImpresoraActiva = "",
     [switch]$SinInicioAutomatico,
     [switch]$SinTareaRespaldo
 )
@@ -143,6 +147,56 @@ $contenido = $contenido -replace "(?m)^ADMIN_PASSWORD=.*$", "ADMIN_PASSWORD=$Cla
 Set-Content -Path $archivoEnv -Value $contenido -Encoding UTF8
 if (-not (Test-Path $archivoEnv)) { throw "No se pudo escribir el archivo .env" }
 Exito "Archivo .env escrito con una clave secreta propia."
+
+
+# --- 2 bis. Impresora de tickets ------------------------------------------------
+Paso 2bis "Impresora de tickets"
+
+if (-not $ImpresoraModo) {
+    Write-Host ""
+    Write-Host "  ¿La impresora va conectada por USB a esta computadora?" -ForegroundColor White
+    Write-Host "  (s = USB a este equipo · n = por red, con IP propia)" -ForegroundColor DarkGray
+    $respuestaImpresora = Read-Host "  Respuesta"
+    if ($respuestaImpresora -match "^[sSyiI]") {
+        $ImpresoraModo = "usb"
+    } else {
+        $ImpresoraModo = "red"
+    }
+}
+
+if (-not $ImpresoraNombre) {
+    if ($ImpresoraModo -eq "usb") {
+        Write-Host ""
+        Write-Host "  Nombre exacto de la cola de Windows (Configuracion -> Impresoras)." -ForegroundColor White
+        Write-Host "  Deje el nombre que aparece en la lista de impresoras." -ForegroundColor DarkGray
+        $ImpresoraNombre = Read-Host "  Nombre de la cola"
+    } else {
+        Write-Host ""
+        Write-Host "  Direccion IP de la impresora (la del panel web o del autoprueba)." -ForegroundColor White
+        $ImpresoraNombre = Read-Host "  Direccion IP"
+    }
+}
+if ([string]::IsNullOrWhiteSpace($ImpresoraNombre)) {
+    if ($ImpresoraModo -eq "usb") { $ImpresoraNombre = "CBX POS-89E" } else { $ImpresoraNombre = "192.168.1.114" }
+}
+
+if (-not $ImpresoraPuerto) { $ImpresoraPuerto = 9100 }
+
+if (-not $ImpresoraActiva) {
+    Write-Host ""
+    Write-Host "  ¿Activar la impresora? (s/n)" -ForegroundColor White
+    $respuestaActiva = Read-Host "  Respuesta"
+    if ($respuestaActiva -match "^[sSyYiI]") { $ImpresoraActiva = "true" } else { $ImpresoraActiva = "false" }
+}
+
+$contenido = Get-Content $archivoEnv -Raw
+$contenido = $contenido -replace "(?m)^IMPRESORA_ACTIVA=.*$", "IMPRESORA_ACTIVA=$ImpresoraActiva"
+$contenido = $contenido -replace "(?m)^IMPRESORA_MODO=.*$", "IMPRESORA_MODO=$ImpresoraModo"
+$contenido = $contenido -replace "(?m)^IMPRESORA_NOMBRE=.*$", "IMPRESORA_NOMBRE=$ImpresoraNombre"
+$contenido = $contenido -replace "(?m)^IMPRESORA_HOST=.*$", "IMPRESORA_HOST=$ImpresoraNombre"
+$contenido = $contenido -replace "(?m)^IMPRESORA_PUERTO=.*$", "IMPRESORA_PUERTO=$ImpresoraPuerto"
+Set-Content -Path $archivoEnv -Value $contenido -Encoding UTF8
+Exito "Impresora configurada ($ImpresoraModo): $ImpresoraNombre."
 
 
 # --- 3. Base de datos ---------------------------------------------------------
